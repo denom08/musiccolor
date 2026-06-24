@@ -18,21 +18,21 @@ function App() {
     selectedKey,
     notation,
     showEnharmonics,
-    showScaleDegrees,
+    showDiatonicOverlay,
     progression,
     selectKey,
     setNotation,
     toggleEnharmonics,
-    toggleScaleDegrees,
+    toggleDiatonicOverlay,
     addChord,
     removeChord,
     clearProgression,
   } = useMusicColorState();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 flex flex-col items-center gap-6 p-4 pb-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 flex flex-col gap-4 p-4 pb-8">
       {/* Header */}
-      <header className="w-full max-w-lg text-center pt-4">
+      <header className="text-center pt-2">
         <h1 className="text-2xl font-bold text-indigo-700 tracking-tight">
           MusicColor
         </h1>
@@ -41,50 +41,54 @@ function App() {
         </p>
       </header>
 
-      {/* Circle of Fifths */}
-      <section aria-label="Círculo de quintas">
-        <CircleOfFifths
-          selectedKey={selectedKey}
-          notation={notation}
-          showEnharmonics={showEnharmonics}
-          showScaleDegrees={showScaleDegrees}
-          onSelectKey={selectKey}
-        />
-      </section>
+      {/* Two-column desktop layout */}
+      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-[1fr_320px] gap-4 items-start">
+        {/* Left — dominant circle column */}
+        <div className="flex flex-col gap-4">
+          <section aria-label="Círculo de quintas">
+            <CircleOfFifths
+              selectedKey={selectedKey}
+              notation={notation}
+              showEnharmonics={showEnharmonics}
+              showDiatonicOverlay={showDiatonicOverlay}
+              onSelectKey={selectKey}
+            />
+          </section>
 
-      {/* Controls */}
-      <ControlsPanel
-        notation={notation}
-        showEnharmonics={showEnharmonics}
-        showScaleDegrees={showScaleDegrees}
-        onNotationChange={setNotation}
-        onToggleEnharmonics={toggleEnharmonics}
-        onToggleScaleDegrees={toggleScaleDegrees}
-      />
+          <ControlsPanel
+            notation={notation}
+            showEnharmonics={showEnharmonics}
+            showDiatonicOverlay={showDiatonicOverlay}
+            onNotationChange={setNotation}
+            onToggleEnharmonics={toggleEnharmonics}
+            onToggleDiatonicOverlay={toggleDiatonicOverlay}
+          />
+        </div>
 
-      {/* Key Detail Panel */}
-      <section className="w-full max-w-lg" aria-label="Detalle de tonalidad">
-        <KeyDetailPanel selectedKey={selectedKey} notation={notation} />
-      </section>
+        {/* Right — compact panels column */}
+        <div className="flex flex-col gap-3">
+          <section aria-label="Detalle de tonalidad">
+            <KeyDetailPanel selectedKey={selectedKey} notation={notation} />
+          </section>
 
-      {/* Chord Progression Input */}
-      <section className="w-full max-w-lg" aria-label="Entrada de progresión">
-        <ChordProgressionInput
-          progression={progression}
-          onAddChord={addChord}
-          onRemoveChord={removeChord}
-          onClear={clearProgression}
-        />
-      </section>
+          <section aria-label="Entrada de progresión">
+            <ChordProgressionInput
+              progression={progression}
+              onAddChord={addChord}
+              onRemoveChord={removeChord}
+              onClear={clearProgression}
+            />
+          </section>
 
-      {/* Analysis Panel */}
-      <section className="w-full max-w-lg" aria-label="Análisis de progresión">
-        <AnalysisPanel
-          progression={progression}
-          activeKey={selectedKey}
-          notation={notation}
-        />
-      </section>
+          <section aria-label="Análisis de progresión">
+            <AnalysisPanel
+              progression={progression}
+              activeKey={selectedKey}
+              notation={notation}
+            />
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

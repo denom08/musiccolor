@@ -8,21 +8,35 @@ An interactive SVG circle of fifths that lets users select keys, visualize diato
 
 ### Requirement: Concentric Ring Layout
 
-The system SHALL render a circle of fifths with three concentric rings: an outer ring for accidentals/scale degrees, a middle ring for major keys, and an inner ring for relative minor keys. A central icon or label SHALL occupy the center.
+The system SHALL render a circle of fifths with four concentric zones: outermost accidentals ring, major ring, minor ring, and central label. Each segment label SHALL be positioned at the angular midpoint of its 30° sector.
+
+The accidentals ring SHALL display key-signature counts per fifths position: `0` at C/A, sharps (`1#`–`7#`) clockwise, flats (`1b`–`7b`) counter-clockwise.
+
+On desktop (>=768px), the circle SHALL be the dominant visual element.
+
+(Previously: three rings with labels at segment start angles and no accidentals ring.)
 
 #### Scenario: Default render
 
 - GIVEN no key is selected
 - WHEN the circle loads
-- THEN all 12 major segments, 12 relative-minor segments, and the outer degree ring are visible
-- AND the central area displays a music icon or empty placeholder
+- THEN 12 major segments, 12 minor segments, and the accidentals ring are visible
+- AND each label is centered within its sector
+- AND the ring shows `0`, sharps clockwise, flats counter-clockwise
 
 #### Scenario: Responsive sizing
 
-- GIVEN a viewport width of 375px or greater
+- GIVEN viewport width >= 375px
 - WHEN the circle renders
-- THEN the SVG scales to fit available width without horizontal scroll
-- AND each segment's touch/click target is at least 44×44 CSS pixels
+- THEN the SVG scales without horizontal scroll
+- AND each segment's touch target is at least 44×44 CSS px
+
+#### Scenario: Desktop dominant circle
+
+- GIVEN viewport width >= 768px
+- WHEN the page renders
+- THEN the circle occupies the primary column
+- AND supporting panels occupy a compact secondary column
 
 ### Requirement: Key Selection
 
@@ -72,39 +86,56 @@ The system SHALL display note names in Spanish notation (Do, Re, Mi…) by defau
 
 ### Requirement: Visual Style
 
-The system SHALL use pastel color zones for each segment group, a soft drop shadow on the circle container, and a white background behind the circle.
+The system SHALL use a refined color palette with WCAG AA contrast, a soft drop shadow, and a white background. The selected key SHALL have distinct emphasis.
 
-#### Scenario: Pastel segments
+When a key is selected, the system SHALL render a single contiguous overlay spanning its seven diatonic chord sectors, with semi-transparent fill and distinct stroke. Each overlay sector SHALL display its scale-degree label (I, ii, iii, IV, V, vi, vii° for major; i, ii°, III, iv, v, VI, VII for minor) at the sector midpoint.
+
+(Previously: emphasis was a border/highlight on the single selected segment only.)
+
+#### Scenario: Segment contrast
 
 - GIVEN the circle is rendered
 - WHEN the user views it
-- THEN segments use distinct pastel colors that group related keys
+- THEN labels are legible (WCAG AA) and segments use distinct grouping colors
+
+#### Scenario: Selection emphasis with overlay
+
+- GIVEN a key is selected
+- WHEN the user views the circle
+- THEN the selected segment has a distinct highlight
+- AND a 7-sector overlay spans its diatonic chords
+- AND each overlay sector shows its degree label centered
 
 #### Scenario: Shadow and background
 
 - GIVEN the circle is rendered
-- WHEN viewed on any supported viewport
-- THEN a subtle drop shadow appears around the circle
-- AND the circle sits on a white background panel
+- WHEN viewed on any viewport
+- THEN a subtle drop shadow appears and the circle sits on a white panel
 
 ### Requirement: Control Toggles
 
-The system SHALL provide toggle controls below the circle for: enharmonic spelling, scale degrees display, and placeholders for future toggles (secondary dominants, majorized V).
+The system SHALL provide toggles for: enharmonic spelling and diatonic overlay. No disabled or placeholder controls SHALL appear.
 
-#### Scenario: Degree toggle
+#### Scenario: Overlay toggle on
 
-- GIVEN the circle is rendered
-- WHEN the user enables "show degrees"
-- THEN the outer ring displays Roman numeral degree labels (I, ii, iii…) for the selected key
+- GIVEN a key is selected
+- WHEN the user enables "show diatonic overlay"
+- THEN the 7-sector overlay and degree labels appear for that key
+
+#### Scenario: Overlay toggle with no selection
+
+- GIVEN no key is selected
+- WHEN the user enables "show diatonic overlay"
+- THEN no overlay renders until a key is selected
 
 #### Scenario: Enharmonic toggle
 
 - GIVEN the circle shows F# / C# / G#
 - WHEN the user enables enharmonic flattening
-- THEN labels switch to Gb / Db / Ab equivalents
+- THEN labels switch to Gb / Db / Ab
 
-#### Scenario: Future toggle placeholders
+#### Scenario: No disabled placeholders
 
 - GIVEN the controls area renders
 - WHEN the user views it
-- THEN disabled/placeholder controls for "secondary dominants" and "majorized V" are visible but inactive
+- THEN only functional toggles (enharmonic, overlay) are visible

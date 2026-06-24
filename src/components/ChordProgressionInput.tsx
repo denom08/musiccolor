@@ -55,7 +55,7 @@ export function ChordProgressionInput({
   }
 
   return (
-    <div className="panel space-y-3">
+    <div className="panel space-y-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-gray-800">

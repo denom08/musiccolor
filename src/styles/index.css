@@ -13,4 +13,8 @@
   .panel {
     @apply bg-white rounded-2xl shadow-circle p-4;
   }
+
+  .circle-panel {
+    @apply bg-white rounded-2xl shadow-circle p-4;
+  }
 }

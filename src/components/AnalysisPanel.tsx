@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import { analyseProgression } from '../domain/progression';
 import { formatPitch } from '../domain/notes';
 import { getKeyData } from '../domain/keys';
+import { FunctionIcon } from './FunctionIcon';
 import type { ChordAnalysis, KeyCandidate, KeyId, Notation } from '../types';
 
 interface AnalysisPanelProps {
@@ -19,12 +20,12 @@ interface AnalysisPanelProps {
   notation: Notation;
 }
 
-// Function badge config
-const FUNCTION_STYLES: Record<string, { label: string; color: string }> = {
-  T:  { label: 'T', color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
-  S:  { label: 'S', color: 'bg-amber-100 text-amber-700 border-amber-300' },
-  D:  { label: 'D', color: 'bg-rose-100 text-rose-700 border-rose-300' },
-  SD: { label: 'SD', color: 'bg-orange-100 text-orange-700 border-orange-300' },
+// Function badge config — color only; FunctionIcon provides the shape
+const FUNCTION_STYLES: Record<string, { color: string }> = {
+  T:  { color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
+  S:  { color: 'bg-amber-100 text-amber-700 border-amber-300' },
+  D:  { color: 'bg-rose-100 text-rose-700 border-rose-300' },
+  SD: { color: 'bg-orange-100 text-orange-700 border-orange-300' },
 };
 
 const STATUS_LABEL: Record<string, { text: string; color: string }> = {
@@ -40,9 +41,8 @@ function keyLabel(keyId: KeyId, notation: Notation): string {
   return `${formatPitch(root, notation)} ${modeLabel}`;
 }
 
-function CandidateCard({ candidate, notation }: { candidate: KeyCandidate; notation: Notation }) {
+function CandidateCard({ candidate, notation, isTop }: { candidate: KeyCandidate; notation: Notation; isTop: boolean }) {
   const pct = Math.round(candidate.score * 100);
-  const isTop = candidate === candidate; // just for clarity; top candidate gets highlighted
   return (
     <div className={`flex flex-col gap-1 px-3 py-2 rounded-xl border text-xs ${isTop ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-gray-200'}`}>
       <span className={`font-semibold ${isTop ? 'text-indigo-700' : 'text-gray-700'}`}>
@@ -92,12 +92,12 @@ function ChordRow({ analysis, notation }: { analysis: ChordAnalysis; notation: N
       </span>
 
       {/* Tonal function */}
-      {fnStyle && (
+      {fnStyle && fn && (
         <span
-          className={`text-xs px-1.5 py-0.5 rounded-full border font-semibold shrink-0 ${fnStyle.color}`}
-          title={fnStyle.label === 'T' ? 'Tónica' : fnStyle.label === 'S' ? 'Subdominante' : fnStyle.label === 'SD' ? 'Subdominante' : 'Dominante'}
+          className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border font-semibold shrink-0 ${fnStyle.color}`}
+          title={fn === 'T' ? 'Tónica' : fn === 'S' ? 'Subdominante' : fn === 'SD' ? 'Subdominante' : 'Dominante'}
         >
-          {fnStyle.label}
+          <FunctionIcon function={fn} size="sm" />
         </span>
       )}
 
@@ -154,7 +154,7 @@ export function AnalysisPanel({ progression, activeKey, notation }: AnalysisPane
           </p>
           <div className="flex flex-col gap-1.5">
             {candidates.map((c) => (
-              <CandidateCard key={c.key} candidate={c} notation={notation} />
+              <CandidateCard key={c.key} candidate={c} notation={notation} isTop={c === topCandidate} />
             ))}
           </div>
         </div>
@@ -173,14 +173,15 @@ export function AnalysisPanel({ progression, activeKey, notation }: AnalysisPane
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-100">
-        {[
-          { icon: 'T', label: 'Tónica' },
-          { icon: 'SD', label: 'Subdominante' },
-          { icon: 'D', label: 'Dominante' },
-        ].map(({ icon, label }) => (
-          <span key={icon} className="text-xs text-gray-500">
-            <span className="font-semibold text-gray-700">{icon}</span> — {label}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-gray-100">
+        {([
+          { fn: 'T' as const, label: 'Tónica' },
+          { fn: 'SD' as const, label: 'Subdominante' },
+          { fn: 'D' as const, label: 'Dominante' },
+        ]).map(({ fn, label }) => (
+          <span key={fn} className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+            <FunctionIcon function={fn} size="sm" />
+            {label}
           </span>
         ))}
       </div>

@@ -5,6 +5,7 @@
 
 import { getKeyData } from '../domain/keys';
 import { formatPitch } from '../domain/notes';
+import { FunctionIcon } from './FunctionIcon';
 import type { KeyId, Notation, TonalFunction } from '../types';
 
 interface KeyDetailPanelProps {
@@ -12,12 +13,12 @@ interface KeyDetailPanelProps {
   notation: Notation;
 }
 
-// Function label config
-const FUNCTION_CONFIG: Record<TonalFunction, { label: string; color: string; icon: string }> = {
-  T: { label: 'Tónica', color: 'bg-emerald-100 text-emerald-700 border-emerald-300', icon: 'T' },
-  S: { label: 'Subdominante', color: 'bg-amber-100 text-amber-700 border-amber-300', icon: 'S' },
-  D: { label: 'Dominante', color: 'bg-rose-100 text-rose-700 border-rose-300', icon: 'D' },
-  SD: { label: 'Subdominante', color: 'bg-orange-100 text-orange-700 border-orange-300', icon: 'SD' },
+// Function label config — FunctionIcon provides the shape; color/style only
+const FUNCTION_CONFIG: Record<TonalFunction, { label: string; color: string }> = {
+  T:  { label: 'Tónica',     color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
+  S:  { label: 'Subdominante', color: 'bg-amber-100 text-amber-700 border-amber-300' },
+  D:  { label: 'Dominante',  color: 'bg-rose-100 text-rose-700 border-rose-300' },
+  SD: { label: 'Subdominante', color: 'bg-orange-100 text-orange-700 border-orange-300' },
 };
 
 function formatRoot(root: string, notation: Notation): string {
@@ -60,7 +61,6 @@ export function KeyDetailPanel({ selectedKey, notation }: KeyDetailPanelProps) {
                 chord={formatChord(chord, notation)}
                 function={fn}
                 functionLabel={config.label}
-                functionIcon={config.icon}
                 functionColor={config.color}
               />
             );
@@ -69,17 +69,18 @@ export function KeyDetailPanel({ selectedKey, notation }: KeyDetailPanelProps) {
       </div>
 
       {/* Function legend */}
-      <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-100">
-        {[
-          FUNCTION_CONFIG.T,
-          FUNCTION_CONFIG.SD,
-          FUNCTION_CONFIG.D,
-        ].map(fn => (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-gray-100">
+        {([
+          { fn: 'T' as const, config: FUNCTION_CONFIG.T },
+          { fn: 'SD' as const, config: FUNCTION_CONFIG.SD },
+          { fn: 'D' as const, config: FUNCTION_CONFIG.D },
+        ]).map(({ fn, config }) => (
           <span
-            key={fn.icon}
-            className={`text-xs px-2 py-1 rounded-full border font-medium ${fn.color}`}
+            key={fn}
+            className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full border font-medium ${config.color}`}
           >
-            {fn.icon} — {fn.label}
+            <FunctionIcon function={fn} size="sm" />
+            {config.label}
           </span>
         ))}
       </div>
@@ -92,7 +93,6 @@ interface ChordCardProps {
   chord: string;
   function: TonalFunction;
   functionLabel: string;
-  functionIcon: string;
   functionColor: string;
 }
 
@@ -101,7 +101,6 @@ function ChordCard({
   chord,
   function: fn,
   functionLabel,
-  functionIcon,
   functionColor,
 }: ChordCardProps) {
   return (
@@ -109,10 +108,10 @@ function ChordCard({
       <span className="text-lg font-bold text-gray-700">{numeral}</span>
       <span className="text-sm font-semibold text-gray-800">{chord}</span>
       <span
-        className={`text-xs px-1.5 py-0.5 rounded-full border font-medium ${functionColor}`}
+        className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border font-medium ${functionColor}`}
         title={functionLabel}
       >
-        {functionIcon}
+        <FunctionIcon function={fn} size="sm" />
       </span>
     </div>
   );

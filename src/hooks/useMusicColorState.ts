@@ -14,7 +14,7 @@ export interface MusicColorState {
   selectedKey: KeyId;
   notation: Notation;
   showEnharmonics: boolean;
-  showScaleDegrees: boolean;
+  showDiatonicOverlay: boolean;
   // PR 3 stubs
   progression: string[];
 }
@@ -23,7 +23,7 @@ export interface MusicColorActions {
   selectKey: (keyId: KeyId) => void;
   setNotation: (notation: Notation) => void;
   toggleEnharmonics: () => void;
-  toggleScaleDegrees: () => void;
+  toggleDiatonicOverlay: () => void;
   // PR 3 stubs
   addChord: (chord: string) => void;
   removeChord: (index: number) => void;
@@ -34,7 +34,7 @@ export function useMusicColorState(): MusicColorState & MusicColorActions {
   const [selectedKey, setSelectedKey] = useState<KeyId>(DEFAULT_KEY);
   const [notation, setNotation] = useState<Notation>('spanish');
   const [showEnharmonics, setShowEnharmonics] = useState(false);
-  const [showScaleDegrees, setShowScaleDegrees] = useState(false);
+  const [showDiatonicOverlay, setShowDiatonicOverlay] = useState(false);
   // PR 3 stub — kept in state but not wired to UI in PR 2
   const [progression, setProgression] = useState<string[]>([]);
 
@@ -46,8 +46,8 @@ export function useMusicColorState(): MusicColorState & MusicColorActions {
     setShowEnharmonics(prev => !prev);
   }, []);
 
-  const toggleScaleDegrees = useCallback(() => {
-    setShowScaleDegrees(prev => !prev);
+  const toggleDiatonicOverlay = useCallback(() => {
+    setShowDiatonicOverlay(prev => !prev);
   }, []);
 
   const addChord = useCallback((chord: string) => {
@@ -66,12 +66,12 @@ export function useMusicColorState(): MusicColorState & MusicColorActions {
     selectedKey,
     notation,
     showEnharmonics,
-    showScaleDegrees,
+    showDiatonicOverlay,
     progression,
     selectKey,
     setNotation,
     toggleEnharmonics,
-    toggleScaleDegrees,
+    toggleDiatonicOverlay,
     addChord,
     removeChord,
     clearProgression,

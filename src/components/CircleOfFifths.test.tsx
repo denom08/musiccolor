@@ -16,7 +16,7 @@ describe('CircleOfFifths', () => {
     selectedKey: 'C:major' as const,
     notation: 'spanish' as const,
     showEnharmonics: false,
-    showScaleDegrees: false,
+    showDiatonicOverlay: false,
     onSelectKey: vi.fn(),
   };
 
@@ -48,15 +48,33 @@ describe('CircleOfFifths', () => {
     expect(onSelectKey).toHaveBeenCalledWith('C:major');
   });
 
-  it('renders scale-degree Roman numerals when showScaleDegrees=true', () => {
+  it('renders diatonic overlay with degree labels when selected + toggle on', () => {
     const { container } = render(
-      <CircleOfFifths {...defaultProps} showScaleDegrees={true} />,
+      <CircleOfFifths {...defaultProps} showDiatonicOverlay={true} />,
     );
+    const overlayLabel = container.querySelector('[aria-label="Diatonic overlay"]');
+    expect(overlayLabel).toBeInTheDocument();
+    const texts = Array.from(overlayLabel!.querySelectorAll('text')).map(t => t.textContent ?? '');
+    // C major overlay shows I ii iii IV V vi vii°
+    expect(texts).toContain('I');
+    expect(texts).toContain('V');
+  });
+
+  it('does not render diatonic overlay when showDiatonicOverlay=false', () => {
+    const { container } = render(
+      <CircleOfFifths {...defaultProps} showDiatonicOverlay={false} />,
+    );
+    const overlayLabel = container.querySelector('[aria-label="Diatonic overlay"]');
+    expect(overlayLabel).not.toBeInTheDocument();
+  });
+
+  it('renders 12 accidentals labels in the outer ring', () => {
+    const { container } = render(<CircleOfFifths {...defaultProps} />);
+    // The accidentals ring has 12 labels: 0, 1#-7#, 1b-4b
     const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
-    // Major scale numerals I, IV, V appear for all keys
-    expect(texts.some(t => t === 'I')).toBe(true);
-    expect(texts.some(t => t === 'IV')).toBe(true);
-    expect(texts.some(t => t === 'V')).toBe(true);
+    expect(texts).toContain('0');
+    expect(texts).toContain('1#');
+    expect(texts).toContain('1b');
   });
 
   it('shows enharmonic labels when showEnharmonics=true', () => {
@@ -92,5 +110,38 @@ describe('CircleOfFifths', () => {
     // Options with aria-selected=true correspond to selected segments
     const selectedOptions = options.filter(o => o.getAttribute('aria-selected') === 'true');
     expect(selectedOptions.length).toBeGreaterThan(0);
+  });
+
+  it('renders with .circle-panel wrapper class', () => {
+    const { container } = render(<CircleOfFifths {...defaultProps} />);
+    // container.firstChild is the circle-panel div wrapper
+    expect(container.firstChild).toHaveClass('circle-panel');
+  });
+
+  it('renders selected segment with stronger stroke', () => {
+    const { container } = render(<CircleOfFifths {...defaultProps} selectedKey="D:major" />);
+    // When a segment is selected, its stroke should be indigo (#4f46e5)
+    const paths = container.querySelectorAll('path[stroke="#4f46e5"]');
+    expect(paths.length).toBeGreaterThan(0);
+  });
+
+  it('C major overlay inner arc uses largeArcFlag=0 (not 1) to draw correct 150° arc', () => {
+    // Regression: for wrap keys like C major, the inner arc was incorrectly using
+    // largeArcFlag=1 which drew a 300° arc instead of the intended 150° arc.
+    // The inner arc flags should be "0 0 0" (largeArc=0, sweep=0).
+    const { container } = render(
+      <CircleOfFifths {...defaultProps} showDiatonicOverlay={true} />,
+    );
+    const overlayPath = container.querySelector('[aria-label="Diatonic overlay"] path');
+    expect(overlayPath).toBeInTheDocument();
+    const d = overlayPath!.getAttribute('d') ?? '';
+
+    // Extract all arc commands from the path
+    const arcMatches = d.match(/A[\d.\s\-]+/g) ?? [];
+    expect(arcMatches.length).toBe(2); // outer arc + inner arc
+
+    // Second arc (inner) should be "A {R} {R} 0 0 0" — largeArcFlag=0, sweep=0
+    const innerArc = arcMatches[1];
+    expect(innerArc).toMatch(/^\s*A\s+[\d.]+\s+[\d.]+\s+0\s+0\s+0\s/);
   });
 });

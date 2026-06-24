@@ -17,20 +17,20 @@ const RELATIVE_MINOR_TRIADS = [
   'Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'A#m', 'E#m', 'B#m', 'F##m', 'Dm',
 ] as const;
 
-// Pastel colors for each major key segment (matching tailwind config)
+// Higher-contrast key-identity palette (jewel tones, circle-of-fifths order)
 const MAJOR_COLORS = [
-  '#FFFACD', // C
-  '#FFE5B4', // G
-  '#FFDAB9', // D
-  '#FFD1DC', // A
-  '#FFB6C1', // E
-  '#E6E6FA', // F#
-  '#D8BFD8', // C#
-  '#EE82EE', // G# (violet — reused)
-  '#FFFACD', // D# (placeholder)
-  '#B0E0E6', // Bb
-  '#B0C4DE', // Eb
-  '#ADD8E6', // Ab
+  '#FFF3B0', // C  — cream gold
+  '#FFD580', // G  — warm gold
+  '#FFBF5C', // D  — amber
+  '#F89860', // A  — orange-rose
+  '#E8829C', // E  — rose
+  '#C9A5D4', // F# — soft violet
+  '#B48FC4', // C# — purple
+  '#A97DB8', // G# — deep violet
+  '#D4AAD4', // D# — mauve
+  '#B5D4ED', // Bb — sky blue
+  '#95B8D4', // Eb — steel blue
+  '#8FB6D4', // Ab — blue-gray
 ] as const;
 
 export interface CircleKeyData {
@@ -95,6 +95,49 @@ export function relativeMajor(minorRoot: string): string {
  */
 export function degreeToScaleIndex(degree: number): number {
   return ((degree % 7) + 7) % 7;
+}
+
+/**
+ * Accidentals label for a circle-of-fifths position.
+ * 0 = C/A (no accidentals), 1-7 = sharps clockwise, 8-11 = flats counter-clockwise.
+ */
+export function accidentalLabel(degree: number): string {
+  const d = ((degree % 12) + 12) % 12;
+  if (d === 0) return '0';
+  if (d >= 1 && d <= 7) return `${d}#`;
+  // d === 11 → 1b (F), d === 10 → 2b (Bb), d === 9 → 3b (Eb), d === 8 → 4b (Ab)
+  return `${12 - d}b`;
+}
+
+export interface DiatonicOverlay {
+  /** Circle-of-fifths degree where the diatonic span starts (0–11). */
+  startDegree: number;
+  /** Seven circle positions for diatonic chords, in render order. */
+  segmentDegrees: number[];
+  /** Roman-numeral labels for each chord (major: I ii iii IV V vi vii°; minor: i ii° III iv v VI VII). */
+  labels: string[];
+}
+
+/**
+ * Build diatonic overlay metadata for a selected key.
+ * startDegree = (keyDegree - 1 + 12) % 12 positions the 7-chord span so that
+ * scale degree 0 (tonic) is centered in the first sector.
+ */
+export function diatonicOverlay(keyId: KeyId): DiatonicOverlay {
+  const [root, mode] = keyId.split(':') as [string, Mode];
+  const startDegree = ((keyDegree(keyId) - 1 + 12) % 12);
+
+  // Seven diatonic chord positions in circle-of-fifths order (no wrap in the array)
+  const segmentDegrees = [0, 2, 4, 5, 7, 9, 11].map(offset =>
+    (startDegree + offset) % 12,
+  );
+
+  const isMajor = mode === 'major';
+  const labels = isMajor
+    ? ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
+    : ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'];
+
+  return { startDegree, segmentDegrees, labels };
 }
 
 // Spanish note names for circle labels

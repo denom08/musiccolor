@@ -10,19 +10,19 @@ import type { Notation } from '../types';
 interface ControlsPanelProps {
   notation: Notation;
   showEnharmonics: boolean;
-  showScaleDegrees: boolean;
+  showDiatonicOverlay: boolean;
   onNotationChange: (n: Notation) => void;
   onToggleEnharmonics: () => void;
-  onToggleScaleDegrees: () => void;
+  onToggleDiatonicOverlay: () => void;
 }
 
 export function ControlsPanel({
   notation,
   showEnharmonics,
-  showScaleDegrees,
+  showDiatonicOverlay,
   onNotationChange,
   onToggleEnharmonics,
-  onToggleScaleDegrees,
+  onToggleDiatonicOverlay,
 }: ControlsPanelProps) {
   return (
     <div className="flex flex-wrap justify-center gap-3">
@@ -60,18 +60,14 @@ export function ControlsPanel({
         inactiveColor="bg-gray-50 text-gray-500"
       />
 
-      {/* Scale degrees toggle */}
+      {/* Diatonic overlay / trama toggle */}
       <ToggleButton
-        label="Grados"
-        active={showScaleDegrees}
-        onClick={onToggleScaleDegrees}
+        label="Trama"
+        active={showDiatonicOverlay}
+        onClick={onToggleDiatonicOverlay}
         activeColor="bg-sky-100 text-sky-700 border-sky-300"
         inactiveColor="bg-gray-50 text-gray-500"
       />
-
-      {/* Stubs — visible but inactive in MVP */}
-      <StubToggle label="2° dominantes" />
-      <StubToggle label="V mayor" />
     </div>
   );
 }
@@ -97,14 +93,4 @@ function ToggleButton({ label, active, onClick, activeColor, inactiveColor }: To
   );
 }
 
-function StubToggle({ label }: { label: string }) {
-  return (
-    <button
-      disabled
-      className="px-3 py-1.5 rounded-lg text-sm font-medium border border-dashed border-gray-300 bg-gray-50 text-gray-300 cursor-not-allowed"
-      title="Disponible en versión futura"
-    >
-      {label}
-    </button>
-  );
-}
+
