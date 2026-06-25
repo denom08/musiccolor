@@ -125,6 +125,14 @@ describe('circle', () => {
       expect(accidentalLabel(2)).toBe('2#');
     });
 
+    it('degree 6 returns "6#" for the shared bottom sharp label', () => {
+      expect(accidentalLabel(6)).toBe('6#');
+    });
+
+    it('degree 7 starts the flat side at "5b"', () => {
+      expect(accidentalLabel(7)).toBe('5b');
+    });
+
     it('F (degree 11) returns "1b" — flat side', () => {
       expect(accidentalLabel(11)).toBe('1b');
     });
@@ -142,12 +150,12 @@ describe('circle', () => {
     describe('C major', () => {
       const overlay = diatonicOverlay('C:major');
 
-      it('startDegree is 11 (C is the 12th chord going backwards)', () => {
-        expect(overlay.startDegree).toBe(11);
+      it('startDegree is the first highlighted segment', () => {
+        expect(overlay.startDegree).toBe(0);
       });
 
       it('has 7 segment degrees in render order', () => {
-        expect(overlay.segmentDegrees).toEqual([11, 1, 3, 4, 6, 8, 10]);
+        expect(overlay.segmentDegrees).toEqual([0, 11, 1, 11, 1, 0, 2]);
       });
 
       it('labels are I ii iii IV V vi vii° for major', () => {
@@ -163,7 +171,7 @@ describe('circle', () => {
       });
 
       it('segment degrees start at G position', () => {
-        expect(overlay.segmentDegrees).toEqual([0, 2, 4, 5, 7, 9, 11]);
+        expect(overlay.segmentDegrees).toEqual([1, 0, 2, 0, 2, 1, 3]);
       });
 
       it('labels are I ii iii IV V vi vii° for major', () => {
@@ -174,24 +182,45 @@ describe('circle', () => {
     describe('F major', () => {
       const overlay = diatonicOverlay('F:major');
 
-      it('startDegree is 10', () => {
-        expect(overlay.startDegree).toBe(10);
+      it('startDegree is the first highlighted segment', () => {
+        expect(overlay.startDegree).toBe(0);
       });
 
       it('segment degrees wrap correctly around 0', () => {
-        expect(overlay.segmentDegrees).toEqual([10, 0, 2, 3, 5, 7, 9]);
+        expect(overlay.segmentDegrees).toEqual([11, 1, 0, 10, 0, 11, 1]);
       });
     });
 
-    describe('C minor (wrap case)', () => {
-      const overlay = diatonicOverlay('C:minor');
 
-      it('startDegree is 11', () => {
-        expect(overlay.startDegree).toBe(11);
+    describe('C# major', () => {
+      const overlay = diatonicOverlay('C#:major');
+
+      it('keeps sharp-side diatonic chords aligned from C# onward', () => {
+        expect(overlay.items).toEqual([
+          { segmentDegree: 7, ring: 'major', label: 'I' },
+          { segmentDegree: 6, ring: 'minor', label: 'ii' },
+          { segmentDegree: 8, ring: 'minor', label: 'iii' },
+          { segmentDegree: 6, ring: 'major', label: 'IV' },
+          { segmentDegree: 8, ring: 'major', label: 'V' },
+          { segmentDegree: 7, ring: 'minor', label: 'vi' },
+          { segmentDegree: 9, ring: 'minor', label: 'vii\u00b0' },
+        ]);
       });
+    });
 
-      it('segment degrees wrap across 0', () => {
-        expect(overlay.segmentDegrees).toEqual([11, 1, 3, 4, 6, 8, 10]);
+    describe('E minor', () => {
+      const overlay = diatonicOverlay('E:minor');
+
+      it('places degrees on the rendered chord rings', () => {
+        expect(overlay.items).toEqual([
+          { segmentDegree: 1, ring: 'minor', label: 'i' },
+          { segmentDegree: 3, ring: 'minor', label: 'ii\u00b0' },
+          { segmentDegree: 1, ring: 'major', label: 'III' },
+          { segmentDegree: 0, ring: 'minor', label: 'iv' },
+          { segmentDegree: 2, ring: 'minor', label: 'v' },
+          { segmentDegree: 0, ring: 'major', label: 'VI' },
+          { segmentDegree: 2, ring: 'major', label: 'VII' },
+        ]);
       });
 
       it('labels are i ii° III iv v VI VII for minor', () => {
@@ -199,26 +228,35 @@ describe('circle', () => {
       });
     });
 
-    describe('C major wrap — 0° boundary geometry', () => {
-      it('C major overlay spans positions that cross the 0°/top boundary', () => {
-        // C major segmentDegrees = [11,1,3,4,6,8,10]
-        // Positions 11 (F, 330°) and 1 (C, 30°) are on opposite sides of 0°,
-        // requiring the SVG arc to sweep through 360°/0°. This is the key wrap test.
-        const overlay = diatonicOverlay('C:major');
-        expect(overlay.segmentDegrees).toEqual([11, 1, 3, 4, 6, 8, 10]);
-        // F (11) is before C (1) numerically — proves the arc must wrap
-        expect(overlay.segmentDegrees[0]).toBe(11);
-        expect(overlay.segmentDegrees[1]).toBe(1);
-      });
 
-      it('G major does NOT require arc wrap — all positions in ascending order', () => {
-        // G major positions [0,2,4,5,7,9,11] are all ≤ 11, no numerical wrap needed
-        const overlay = diatonicOverlay('G:major');
-        expect(overlay.segmentDegrees[0]).toBe(0);
-        expect(overlay.segmentDegrees[6]).toBe(11);
-        // Verify no element after an element is smaller (no wrap)
-        const sorted = [...overlay.segmentDegrees].sort((a, b) => a - b);
-        expect(sorted).toEqual([0, 2, 4, 5, 7, 9, 11]);
+    describe('A# minor', () => {
+      const overlay = diatonicOverlay('A#:minor');
+
+      it('uses the selected minor circle position as the tonal center', () => {
+        expect(overlay.items).toEqual([
+          { segmentDegree: 7, ring: 'minor', label: 'i' },
+          { segmentDegree: 9, ring: 'minor', label: 'ii\u00b0' },
+          { segmentDegree: 7, ring: 'major', label: 'III' },
+          { segmentDegree: 6, ring: 'minor', label: 'iv' },
+          { segmentDegree: 8, ring: 'minor', label: 'v' },
+          { segmentDegree: 6, ring: 'major', label: 'VI' },
+          { segmentDegree: 8, ring: 'major', label: 'VII' },
+        ]);
+      });
+    });
+
+    describe('render rings', () => {
+      it('C major puts major, minor, and diminished degrees on their visible rings', () => {
+        const overlay = diatonicOverlay('C:major');
+        expect(overlay.items).toEqual([
+          { segmentDegree: 0, ring: 'major', label: 'I' },
+          { segmentDegree: 11, ring: 'minor', label: 'ii' },
+          { segmentDegree: 1, ring: 'minor', label: 'iii' },
+          { segmentDegree: 11, ring: 'major', label: 'IV' },
+          { segmentDegree: 1, ring: 'major', label: 'V' },
+          { segmentDegree: 0, ring: 'minor', label: 'vi' },
+          { segmentDegree: 2, ring: 'minor', label: 'vii\u00b0' },
+        ]);
       });
     });
   });

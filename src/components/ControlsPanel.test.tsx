@@ -1,10 +1,5 @@
 /**
  * ControlsPanel component tests.
- *
- * Verifies:
- * - All three functional toggles render (notation, enharmonics, degrees)
- * - No disabled StubToggle placeholders remain
- * - Active toggles fire callbacks correctly
  */
 
 import { describe, it, expect, vi } from 'vitest';
@@ -28,55 +23,55 @@ describe('ControlsPanel', () => {
 
   it('renders notation toggle buttons', () => {
     render(<ControlsPanel {...defaultProps} />);
-    expect(screen.getByText('American')).toBeInTheDocument();
-    expect(screen.getByText('Español')).toBeInTheDocument();
+    expect(screen.getByText('Americana')).toBeInTheDocument();
+    expect(screen.getByText('Espanol')).toBeInTheDocument();
   });
 
-  it('renders enharmonics toggle', () => {
+  it('renders enharmonic layer toggle', () => {
     render(<ControlsPanel {...defaultProps} />);
-    expect(screen.getByText('Enharmonics')).toBeInTheDocument();
+    expect(screen.getByText('Enarmonia')).toBeInTheDocument();
   });
 
-  it('renders diatonic overlay toggle', () => {
+  it('renders diatonic overlay layer toggle', () => {
     render(<ControlsPanel {...defaultProps} />);
-    expect(screen.getByText('Trama')).toBeInTheDocument();
+    expect(screen.getByText('Trama tonal')).toBeInTheDocument();
   });
 
-  it('does not render disabled StubToggle placeholders', () => {
-    const { container } = render(<ControlsPanel {...defaultProps} />);
-    const disabledButtons = container.querySelectorAll('button[disabled]');
-    expect(disabledButtons).toHaveLength(0);
+  it('renders armadura as a disabled always-on layer for now', () => {
+    render(<ControlsPanel {...defaultProps} />);
+    expect(screen.getByText('Armadura')).toBeInTheDocument();
+    expect(screen.getByText('Armadura').closest('button')).toBeDisabled();
   });
 
-  it('calls onNotationChange when American is clicked', async () => {
+  it('calls onNotationChange when Americana is clicked', async () => {
     const user = userEvent.setup();
     const onNotationChange = vi.fn();
     render(<ControlsPanel {...defaultProps} onNotationChange={onNotationChange} />);
-    await user.click(screen.getByText('American'));
+    await user.click(screen.getByText('Americana'));
     expect(onNotationChange).toHaveBeenCalledWith('american');
   });
 
-  it('calls onNotationChange when Español is clicked', async () => {
+  it('calls onNotationChange when Espanol is clicked', async () => {
     const user = userEvent.setup();
     const onNotationChange = vi.fn();
     render(<ControlsPanel {...defaultProps} onNotationChange={onNotationChange} />);
-    await user.click(screen.getByText('Español'));
+    await user.click(screen.getByText('Espanol'));
     expect(onNotationChange).toHaveBeenCalledWith('spanish');
   });
 
-  it('calls onToggleEnharmonics when Enharmonics is clicked', async () => {
+  it('calls onToggleEnharmonics when Enarmonia is clicked', async () => {
     const user = userEvent.setup();
     const onToggleEnharmonics = vi.fn();
     render(<ControlsPanel {...defaultProps} onToggleEnharmonics={onToggleEnharmonics} />);
-    await user.click(screen.getByText('Enharmonics'));
+    await user.click(screen.getByText('Enarmonia'));
     expect(onToggleEnharmonics).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onToggleDiatonicOverlay when Trama is clicked', async () => {
+  it('calls onToggleDiatonicOverlay when Trama tonal is clicked', async () => {
     const user = userEvent.setup();
     const onToggleDiatonicOverlay = vi.fn();
     render(<ControlsPanel {...defaultProps} onToggleDiatonicOverlay={onToggleDiatonicOverlay} />);
-    await user.click(screen.getByText('Trama'));
+    await user.click(screen.getByText('Trama tonal'));
     expect(onToggleDiatonicOverlay).toHaveBeenCalledTimes(1);
   });
 });

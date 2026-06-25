@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CircleOfFifths component tests.
  *
  * Verifies:
@@ -55,7 +55,7 @@ describe('CircleOfFifths', () => {
     const overlayLabel = container.querySelector('[aria-label="Diatonic overlay"]');
     expect(overlayLabel).toBeInTheDocument();
     const texts = Array.from(overlayLabel!.querySelectorAll('text')).map(t => t.textContent ?? '');
-    // C major overlay shows I ii iii IV V vi vii°
+    // C major overlay shows I ii iii IV V vi viiÂ°
     expect(texts).toContain('I');
     expect(texts).toContain('V');
   });
@@ -68,12 +68,15 @@ describe('CircleOfFifths', () => {
     expect(overlayLabel).not.toBeInTheDocument();
   });
 
-  it('renders 12 accidentals labels in the outer ring', () => {
+  it('renders accidentals labels in the outer ring with shared 6#/6b bottom', () => {
     const { container } = render(<CircleOfFifths {...defaultProps} />);
-    // The accidentals ring has 12 labels: 0, 1#-7#, 1b-4b
+    // The accidentals ring shows sharps on the right, flats on the left,
+    // and both 6# / 6b in the shared bottom position.
     const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
     expect(texts).toContain('0');
     expect(texts).toContain('1#');
+    expect(texts).toContain('6#');
+    expect(texts).toContain('6b');
     expect(texts).toContain('1b');
   });
 
@@ -120,28 +123,91 @@ describe('CircleOfFifths', () => {
 
   it('renders selected segment with stronger stroke', () => {
     const { container } = render(<CircleOfFifths {...defaultProps} selectedKey="D:major" />);
-    // When a segment is selected, its stroke should be indigo (#4f46e5)
-    const paths = container.querySelectorAll('path[stroke="#4f46e5"]');
+    // When a segment is selected, its stroke should be black (#111827)
+    const paths = container.querySelectorAll('path[stroke="#111827"]');
     expect(paths.length).toBeGreaterThan(0);
   });
 
-  it('C major overlay inner arc uses largeArcFlag=0 (not 1) to draw correct 150° arc', () => {
-    // Regression: for wrap keys like C major, the inner arc was incorrectly using
-    // largeArcFlag=1 which drew a 300° arc instead of the intended 150° arc.
-    // The inner arc flags should be "0 0 0" (largeArc=0, sweep=0).
+
+  it('renames diminished diatonic chords when trama is active', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        notation="american"
+        selectedKey="C:major"
+        showDiatonicOverlay={true}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(texts).toContain('Bdim');
+    expect(texts).not.toContain('Bm');
+  });
+
+  it('renames the D major leading-tone chord to C#dim', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        notation="american"
+        selectedKey="D:major"
+        showDiatonicOverlay={true}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(texts).toContain('C#dim');
+    expect(texts).not.toContain('C#m');
+  });
+
+
+  it('keeps C# major diminished label on B#dim instead of wrapping to Adim', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        notation="american"
+        selectedKey="C#:major"
+        showDiatonicOverlay={true}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(texts).toContain('B#dim');
+    expect(texts).not.toContain('Adim');
+  });
+
+
+  it('uses Spanish diminished labels for theoretical sharp roots', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        notation="spanish"
+        selectedKey="C#:major"
+        showDiatonicOverlay={true}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(texts).toContain('Dodim');
+    expect(texts).not.toContain('B#dim');
+  });
+
+  it('keeps A# minor overlay aligned on the sharp-side minor sector', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        notation="spanish"
+        selectedKey="A#:minor"
+        showDiatonicOverlay={true}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(texts).toContain('Dodim');
+    expect(texts).toContain('Do#');
+  });
+
+  it('renders one overlay sector per diatonic chord', () => {
     const { container } = render(
       <CircleOfFifths {...defaultProps} showDiatonicOverlay={true} />,
     );
-    const overlayPath = container.querySelector('[aria-label="Diatonic overlay"] path');
-    expect(overlayPath).toBeInTheDocument();
-    const d = overlayPath!.getAttribute('d') ?? '';
-
-    // Extract all arc commands from the path
-    const arcMatches = d.match(/A[\d.\s\-]+/g) ?? [];
-    expect(arcMatches.length).toBe(2); // outer arc + inner arc
-
-    // Second arc (inner) should be "A {R} {R} 0 0 0" — largeArcFlag=0, sweep=0
-    const innerArc = arcMatches[1];
-    expect(innerArc).toMatch(/^\s*A\s+[\d.]+\s+[\d.]+\s+0\s+0\s+0\s/);
+    const overlay = container.querySelector('[aria-label="Diatonic overlay"]');
+    expect(overlay).toBeInTheDocument();
+    expect(overlay!.querySelectorAll('path')).toHaveLength(7);
+    expect(overlay!.querySelectorAll('text')).toHaveLength(7);
   });
 });

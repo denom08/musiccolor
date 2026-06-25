@@ -99,45 +99,90 @@ export function degreeToScaleIndex(degree: number): number {
 
 /**
  * Accidentals label for a circle-of-fifths position.
- * 0 = C/A (no accidentals), 1-7 = sharps clockwise, 8-11 = flats counter-clockwise.
+ * 0 = C/A (no accidentals), 1-5 = sharps clockwise, 6 = shared 6#/6b
+ * bottom position, 7-11 = flats counter-clockwise.
  */
 export function accidentalLabel(degree: number): string {
   const d = ((degree % 12) + 12) % 12;
   if (d === 0) return '0';
-  if (d >= 1 && d <= 7) return `${d}#`;
-  // d === 11 → 1b (F), d === 10 → 2b (Bb), d === 9 → 3b (Eb), d === 8 → 4b (Ab)
+  if (d >= 1 && d <= 6) return `${d}#`;
+  // d === 7 -> 5b, d === 8 -> 4b, ..., d === 11 -> 1b.
+  // The shared 6b label is rendered together with 6# at degree 6.
   return `${12 - d}b`;
 }
 
 export interface DiatonicOverlay {
-  /** Circle-of-fifths degree where the diatonic span starts (0–11). */
+  /** Circle-of-fifths degree where the diatonic span starts (0-11). */
   startDegree: number;
-  /** Seven circle positions for diatonic chords, in render order. */
+  /** Seven rendered circle positions for diatonic chords, in scale-degree order. */
   segmentDegrees: number[];
+  /** Render metadata for each diatonic chord, in scale-degree order. */
+  items: DiatonicOverlayItem[];
   /** Roman-numeral labels for each chord (major: I ii iii IV V vi vii°; minor: i ii° III iv v VI VII). */
   labels: string[];
 }
 
+export interface DiatonicOverlayItem {
+  segmentDegree: number;
+  ring: 'major' | 'minor';
+  label: string;
+}
+
+function wrapDegree(degree: number): number {
+  return ((degree % 12) + 12) % 12;
+}
+
+function majorRootDegree(root: string): number {
+  const idx = CIRCLE_OF_FIFTHS_MAJOR.indexOf(root as typeof CIRCLE_OF_FIFTHS_MAJOR[number]);
+  return idx === -1 ? 0 : idx;
+}
+
+function minorRootDegree(root: string): number {
+  const idx = RELATIVE_MINOR_TRIADS.indexOf(`${root}m` as typeof RELATIVE_MINOR_TRIADS[number]);
+  return idx === -1 ? majorRootDegree(root) : idx;
+}
+
 /**
  * Build diatonic overlay metadata for a selected key.
- * startDegree = (keyDegree - 1 + 12) % 12 positions the 7-chord span so that
- * scale degree 0 (tonic) is centered in the first sector.
+ * Each degree is mapped to the same rendered ring used by the visible chord:
+ * major chords on the outer/major ring, minor and diminished chords on the
+ * inner/minor ring. This keeps the overlay pedagogically honest.
  */
 export function diatonicOverlay(keyId: KeyId): DiatonicOverlay {
   const [root, mode] = keyId.split(':') as [string, Mode];
-  const startDegree = ((keyDegree(keyId) - 1 + 12) % 12);
-
-  // Seven diatonic chord positions in circle-of-fifths order (no wrap in the array)
-  const segmentDegrees = [0, 2, 4, 5, 7, 9, 11].map(offset =>
-    (startDegree + offset) % 12,
-  );
 
   const isMajor = mode === 'major';
   const labels = isMajor
     ? ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
     : ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'];
 
-  return { startDegree, segmentDegrees, labels };
+  const tonicDegree = majorRootDegree(root);
+  const minorTonicDegree = minorRootDegree(root);
+  const majorSupertonicDegree = root === 'F' ? majorRootDegree('G') : wrapDegree(tonicDegree - 1);
+  const items: DiatonicOverlayItem[] = isMajor
+    ? [
+        { segmentDegree: tonicDegree, ring: 'major', label: labels[0] },
+        { segmentDegree: majorSupertonicDegree, ring: 'minor', label: labels[1] },
+        { segmentDegree: wrapDegree(tonicDegree + 1), ring: 'minor', label: labels[2] },
+        { segmentDegree: wrapDegree(tonicDegree - 1), ring: 'major', label: labels[3] },
+        { segmentDegree: wrapDegree(tonicDegree + 1), ring: 'major', label: labels[4] },
+        { segmentDegree: tonicDegree, ring: 'minor', label: labels[5] },
+        { segmentDegree: wrapDegree(tonicDegree + 2), ring: 'minor', label: labels[6] },
+      ]
+    : [
+        { segmentDegree: minorTonicDegree, ring: 'minor', label: labels[0] },
+        { segmentDegree: wrapDegree(minorTonicDegree + 2), ring: 'minor', label: labels[1] },
+        { segmentDegree: minorTonicDegree, ring: 'major', label: labels[2] },
+        { segmentDegree: wrapDegree(minorTonicDegree - 1), ring: 'minor', label: labels[3] },
+        { segmentDegree: wrapDegree(minorTonicDegree + 1), ring: 'minor', label: labels[4] },
+        { segmentDegree: wrapDegree(minorTonicDegree - 1), ring: 'major', label: labels[5] },
+        { segmentDegree: wrapDegree(minorTonicDegree + 1), ring: 'major', label: labels[6] },
+      ];
+
+  const segmentDegrees = items.map(item => item.segmentDegree);
+  const startDegree = Math.min(...segmentDegrees);
+
+  return { startDegree, segmentDegrees, items, labels };
 }
 
 // Spanish note names for circle labels
@@ -145,6 +190,7 @@ const TO_SPANISH: Record<string, string> = {
   C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si',
   'C#': 'Do#', 'Db': 'Reb', 'D#': 'Re#', 'Eb': 'Mib',
   'F#': 'Fa#', 'Gb': 'Solb', 'G#': 'Sol#', 'Ab': 'Lab', 'A#': 'La#', 'Bb': 'Sib',
+  'B#': 'Do', 'E#': 'Fa', 'F##': 'Sol', 'B##': 'Do#',
 };
 
 export function toSpanishNote(root: string): string {

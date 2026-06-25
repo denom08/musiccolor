@@ -34,7 +34,7 @@ export function useMusicColorState(): MusicColorState & MusicColorActions {
   const [selectedKey, setSelectedKey] = useState<KeyId>(DEFAULT_KEY);
   const [notation, setNotation] = useState<Notation>('spanish');
   const [showEnharmonics, setShowEnharmonics] = useState(false);
-  const [showDiatonicOverlay, setShowDiatonicOverlay] = useState(false);
+  const [showDiatonicOverlay, setShowDiatonicOverlay] = useState(true);
   // PR 3 stub — kept in state but not wired to UI in PR 2
   const [progression, setProgression] = useState<string[]>([]);
 
