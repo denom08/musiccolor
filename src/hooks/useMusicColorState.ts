@@ -1,11 +1,11 @@
 /**
  * MusicColor State Hook
  *
- * Owns all local UI state: selected key, notation preference,
- * toggle flags, and (stub) progression list for PR 3.
+ * Owns all local UI state: selected key, notation preference, visualization
+ * flags, and the chord progression currently being analyzed.
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import type { KeyId, Notation } from '../types';
 
 const DEFAULT_KEY: KeyId = 'C:major';
@@ -15,7 +15,6 @@ export interface MusicColorState {
   notation: Notation;
   showEnharmonics: boolean;
   showDiatonicOverlay: boolean;
-  // PR 3 stubs
   progression: string[];
 }
 
@@ -24,7 +23,6 @@ export interface MusicColorActions {
   setNotation: (notation: Notation) => void;
   toggleEnharmonics: () => void;
   toggleDiatonicOverlay: () => void;
-  // PR 3 stubs
   addChord: (chord: string) => void;
   removeChord: (index: number) => void;
   clearProgression: () => void;
@@ -35,7 +33,6 @@ export function useMusicColorState(): MusicColorState & MusicColorActions {
   const [notation, setNotation] = useState<Notation>('spanish');
   const [showEnharmonics, setShowEnharmonics] = useState(false);
   const [showDiatonicOverlay, setShowDiatonicOverlay] = useState(true);
-  // PR 3 stub — kept in state but not wired to UI in PR 2
   const [progression, setProgression] = useState<string[]>([]);
 
   const selectKey = useCallback((keyId: KeyId) => {

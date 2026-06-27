@@ -2,7 +2,7 @@
  * ControlsPanel component tests.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ControlsPanel } from './ControlsPanel';
@@ -24,12 +24,12 @@ describe('ControlsPanel', () => {
   it('renders notation toggle buttons', () => {
     render(<ControlsPanel {...defaultProps} />);
     expect(screen.getByText('Americana')).toBeInTheDocument();
-    expect(screen.getByText('Espanol')).toBeInTheDocument();
+    expect(screen.getByText('Español')).toBeInTheDocument();
   });
 
   it('renders enharmonic layer toggle', () => {
     render(<ControlsPanel {...defaultProps} />);
-    expect(screen.getByText('Enarmonia')).toBeInTheDocument();
+    expect(screen.getByText('Enarmonía')).toBeInTheDocument();
   });
 
   it('renders diatonic overlay layer toggle', () => {
@@ -37,10 +37,10 @@ describe('ControlsPanel', () => {
     expect(screen.getByText('Trama tonal')).toBeInTheDocument();
   });
 
-  it('renders armadura as a disabled always-on layer for now', () => {
+  it('does not render disabled future controls', () => {
     render(<ControlsPanel {...defaultProps} />);
-    expect(screen.getByText('Armadura')).toBeInTheDocument();
-    expect(screen.getByText('Armadura').closest('button')).toBeDisabled();
+    expect(screen.queryByText('Tonal Mesh')).not.toBeInTheDocument();
+    expect(screen.queryByText('Armadura')).not.toBeInTheDocument();
   });
 
   it('calls onNotationChange when Americana is clicked', async () => {
@@ -51,19 +51,19 @@ describe('ControlsPanel', () => {
     expect(onNotationChange).toHaveBeenCalledWith('american');
   });
 
-  it('calls onNotationChange when Espanol is clicked', async () => {
+  it('calls onNotationChange when Español is clicked', async () => {
     const user = userEvent.setup();
     const onNotationChange = vi.fn();
     render(<ControlsPanel {...defaultProps} onNotationChange={onNotationChange} />);
-    await user.click(screen.getByText('Espanol'));
+    await user.click(screen.getByText('Español'));
     expect(onNotationChange).toHaveBeenCalledWith('spanish');
   });
 
-  it('calls onToggleEnharmonics when Enarmonia is clicked', async () => {
+  it('calls onToggleEnharmonics when Enarmonía is clicked', async () => {
     const user = userEvent.setup();
     const onToggleEnharmonics = vi.fn();
     render(<ControlsPanel {...defaultProps} onToggleEnharmonics={onToggleEnharmonics} />);
-    await user.click(screen.getByText('Enarmonia'));
+    await user.click(screen.getByText('Enarmonía'));
     expect(onToggleEnharmonics).toHaveBeenCalledTimes(1);
   });
 

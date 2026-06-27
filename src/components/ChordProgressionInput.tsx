@@ -1,11 +1,11 @@
 /**
- * ChordProgressionInput — Text entry for chord symbols.
+ * ChordProgressionInput — text entry for chord symbols.
  *
- * Accepts a chord symbol, validates it via domain validateChord,
- * and manages the progression list via useMusicColorState actions.
+ * Accepts a chord symbol, validates it via the domain layer and manages the
+ * progression list through useMusicColorState actions.
  */
 
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { validateChord } from '../domain/progression';
 
 interface ChordProgressionInputProps {
@@ -32,7 +32,7 @@ export function ChordProgressionInput({
 
     const { valid, error: validationError } = validateChord(trimmed);
     if (!valid) {
-      setError(validationError ?? 'Chord no reconocido');
+      setError(validationError ?? 'Acorde no reconocido');
       inputRef.current?.focus();
       return;
     }
@@ -55,16 +55,18 @@ export function ChordProgressionInput({
   }
 
   return (
-    <div className="panel space-y-2">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-gray-800">
-          Progresión
-        </h2>
+    <section className="rounded-2xl border border-white/10 bg-slate-950/30 p-4" aria-label="Entrada de progresión">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-base font-black text-slate-100">Progresión</h3>
+          <p className="mt-1 text-xs font-semibold text-slate-400">
+            Cargá acordes uno por uno.
+          </p>
+        </div>
         {progression.length > 0 && (
           <button
             onClick={handleClear}
-            className="text-xs px-2.5 py-1 rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700 transition-colors border border-gray-200"
+            className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-1 text-xs font-bold text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
             type="button"
           >
             Limpiar
@@ -72,18 +74,17 @@ export function ChordProgressionInput({
         )}
       </div>
 
-      {/* Chord pills */}
       {progression.length > 0 && (
-        <div className="flex flex-wrap gap-2 min-h-[2rem]">
+        <div className="mt-4 flex min-h-8 flex-wrap gap-2">
           {progression.map((chord, i) => (
             <span
               key={`${chord}-${i}`}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-full text-sm font-medium border border-indigo-200 group"
+              className="inline-flex items-center gap-1 rounded-full border border-blue-300/30 bg-blue-300/10 px-2.5 py-1 text-sm font-bold text-blue-100"
             >
               {chord}
               <button
                 onClick={() => onRemoveChord(i)}
-                className="ml-0.5 w-4 h-4 rounded-full bg-indigo-200 text-indigo-700 hover:bg-indigo-300 flex items-center justify-center text-xs leading-none transition-colors"
+                className="ml-0.5 grid h-5 w-5 place-items-center rounded-full bg-blue-100/15 text-xs leading-none text-blue-100 transition-colors hover:bg-blue-100/25"
                 aria-label={`Eliminar ${chord}`}
                 type="button"
               >
@@ -94,19 +95,18 @@ export function ChordProgressionInput({
         </div>
       )}
 
-      {/* Input form */}
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      <form onSubmit={handleSubmit} className="mt-4 flex gap-2">
         <div className="flex-1">
           <input
             ref={inputRef}
             type="text"
             value={input}
             onChange={handleInputChange}
-            placeholder="Ej: Am, D7, G, Cmaj7…"
-            className={`w-full px-3 py-2 rounded-xl border text-sm text-gray-800 placeholder-gray-400 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition-colors ${
+            placeholder="Ej: Am, D7, G, Cmaj7..."
+            className={`w-full rounded-xl border px-3 py-2 text-sm font-semibold text-slate-100 placeholder-slate-500 outline-none transition-colors focus:ring-2 ${
               error
-                ? 'border-rose-400 bg-rose-50 focus:ring-rose-300'
-                : 'border-gray-200 focus:border-indigo-300'
+                ? 'border-rose-400/70 bg-rose-950/30 focus:ring-rose-300/40'
+                : 'border-white/10 bg-slate-950/50 focus:border-blue-300/60 focus:ring-blue-300/30'
             }`}
             aria-label="Añadir acorde"
             aria-invalid={error ? 'true' : 'false'}
@@ -115,7 +115,7 @@ export function ChordProgressionInput({
             spellCheck={false}
           />
           {error && (
-            <p id="chord-error" className="mt-1 text-xs text-rose-500" role="alert">
+            <p id="chord-error" className="mt-2 text-xs font-bold text-rose-300" role="alert">
               {error}
             </p>
           )}
@@ -123,17 +123,17 @@ export function ChordProgressionInput({
         <button
           type="submit"
           aria-label="Añadir"
-          className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 active:bg-indigo-800 transition-colors shadow-sm"
+          className="rounded-xl bg-blue-500 px-4 py-2 text-sm font-black text-blue-950 shadow-sm transition-colors hover:bg-blue-400 active:bg-blue-600"
         >
           +
         </button>
       </form>
 
       {progression.length === 0 && !error && (
-        <p className="text-xs text-gray-400 text-center py-1">
-          Escribe un acorde y presiona + para añadirlo
+        <p className="mt-3 text-center text-xs font-semibold text-slate-500">
+          Escribí un acorde y presioná + para añadirlo.
         </p>
       )}
-    </div>
+    </section>
   );
 }

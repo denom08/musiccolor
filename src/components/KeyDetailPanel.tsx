@@ -1,6 +1,8 @@
 /**
- * KeyDetailPanel — Shows diatonic chords, Roman numerals,
- * and Riemannian T/SD/D function markers for the selected key.
+ * KeyDetailPanel — selected key learning summary.
+ *
+ * Shows the selected key, its diatonic chords, roman numerals and tonal
+ * function markers in the same dark visual language as the main shell.
  */
 
 import { getKeyData } from '../domain/keys';
@@ -13,12 +15,11 @@ interface KeyDetailPanelProps {
   notation: Notation;
 }
 
-// Function label config — FunctionIcon provides the shape; color/style only
 const FUNCTION_CONFIG: Record<TonalFunction, { label: string; color: string }> = {
-  T:  { label: 'Tónica',     color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
-  S:  { label: 'Subdominante', color: 'bg-amber-100 text-amber-700 border-amber-300' },
-  D:  { label: 'Dominante',  color: 'bg-rose-100 text-rose-700 border-rose-300' },
-  SD: { label: 'Subdominante', color: 'bg-orange-100 text-orange-700 border-orange-300' },
+  T: { label: 'Tónica', color: 'border-emerald-300/40 bg-emerald-300/10 text-emerald-200' },
+  S: { label: 'Subdominante', color: 'border-amber-300/40 bg-amber-300/10 text-amber-200' },
+  D: { label: 'Dominante', color: 'border-rose-300/40 bg-rose-300/10 text-rose-200' },
+  SD: { label: 'Subdominante', color: 'border-orange-300/40 bg-orange-300/10 text-orange-200' },
 };
 
 function formatRoot(root: string, notation: Notation): string {
@@ -29,29 +30,34 @@ export function KeyDetailPanel({ selectedKey, notation }: KeyDetailPanelProps) {
   const keyData = getKeyData(selectedKey);
   const { mode } = keyData;
 
-  const keyLabel =
-    `${formatPitch(keyData.root, notation)} ${mode === 'major' ? (notation === 'spanish' ? 'Mayor' : 'Major') : (notation === 'spanish' ? 'Menor' : 'Minor')}`;
+  const modeLabel = mode === 'major'
+    ? (notation === 'spanish' ? 'Mayor' : 'Major')
+    : (notation === 'spanish' ? 'Menor' : 'Minor');
+  const keyLabel = `${formatPitch(keyData.root, notation)} ${modeLabel}`;
 
   return (
-    <div className="panel space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-800">{keyLabel}</h2>
-        <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${
+    <section className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 shadow-2xl shadow-black/10" aria-label="Detalle de tonalidad">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-300">
+            Ahora estás en
+          </p>
+          <h3 className="mt-1 text-2xl font-black tracking-tight text-white">{keyLabel}</h3>
+        </div>
+        <span className={`shrink-0 rounded-full border px-3 py-1 text-xs font-black ${
           mode === 'major'
-            ? 'bg-blue-50 text-blue-600 border-blue-200'
-            : 'bg-purple-50 text-purple-600 border-purple-200'
+            ? 'border-blue-300/40 bg-blue-300/10 text-blue-200'
+            : 'border-purple-300/40 bg-purple-300/10 text-purple-200'
         }`}>
-          {mode === 'major' ? 'Modo Mayor' : 'Modo Menor'}
+          {mode === 'major' ? 'Modo mayor' : 'Modo menor'}
         </span>
       </div>
 
-      {/* Diatonic chord grid */}
-      <div>
-        <p className="text-xs text-gray-400 uppercase tracking-wide mb-2 font-medium">
+      <div className="mt-5">
+        <p className="mb-3 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
           Acordes diatónicos
         </p>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           {keyData.diatonicChords.map(({ numeral, chord, function: fn }) => {
             const config = FUNCTION_CONFIG[fn];
             return (
@@ -68,23 +74,27 @@ export function KeyDetailPanel({ selectedKey, notation }: KeyDetailPanelProps) {
         </div>
       </div>
 
-      {/* Function legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-gray-100">
-        {([
-          { fn: 'T' as const, config: FUNCTION_CONFIG.T },
-          { fn: 'SD' as const, config: FUNCTION_CONFIG.SD },
-          { fn: 'D' as const, config: FUNCTION_CONFIG.D },
-        ]).map(({ fn, config }) => (
-          <span
-            key={fn}
-            className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full border font-medium ${config.color}`}
-          >
-            <FunctionIcon function={fn} size="sm" />
-            {config.label}
-          </span>
-        ))}
+      <div className="mt-5 border-t border-white/10 pt-4">
+        <p className="mb-3 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+          Funciones
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {([
+            { fn: 'T' as const, config: FUNCTION_CONFIG.T },
+            { fn: 'SD' as const, config: FUNCTION_CONFIG.SD },
+            { fn: 'D' as const, config: FUNCTION_CONFIG.D },
+          ]).map(({ fn, config }) => (
+            <span
+              key={fn}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-bold ${config.color}`}
+            >
+              <FunctionIcon function={fn} size="sm" />
+              {config.label}
+            </span>
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -104,11 +114,11 @@ function ChordCard({
   functionColor,
 }: ChordCardProps) {
   return (
-    <div className="flex flex-col items-center gap-1 p-2 bg-gray-50 rounded-xl border border-gray-200 hover:border-gray-300 transition-colors">
-      <span className="text-lg font-bold text-gray-700">{numeral}</span>
-      <span className="text-sm font-semibold text-gray-800">{chord}</span>
+    <div className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-slate-950/30 p-3 text-center transition-colors hover:border-white/20">
+      <span className="text-base font-black text-slate-100">{numeral}</span>
+      <span className="text-sm font-bold text-blue-100">{chord}</span>
       <span
-        className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border font-medium ${functionColor}`}
+        className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-bold ${functionColor}`}
         title={functionLabel}
       >
         <FunctionIcon function={fn} size="sm" />
@@ -118,8 +128,6 @@ function ChordCard({
 }
 
 function formatChord(chord: string, notation: Notation): string {
-  // Chord symbols like "Am", "Cmaj7", "Bdim"
-  // Root note may need Spanish conversion
   const match = chord.match(/^([A-G][#b]?)(.*)$/);
   if (!match) return chord;
   const [, root, suffix] = match;

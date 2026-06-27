@@ -1,16 +1,13 @@
 /**
- * AnalysisPanel — Displays chord progression analysis.
+ * AnalysisPanel — displays chord progression analysis.
  *
- * Shows:
- * - Top-3 key candidates ranked by diatonic match score
- * - Per-chord roman numerals, diatonic status, and tonal function
- * - Non-diatonic explanation labels (secondary dominant, borrowed, foreign)
+ * Shows key candidates, per-chord roman numerals, diatonic status and tonal
+ * function markers for the current progression.
  */
 
 import { useMemo } from 'react';
 import { analyseProgression } from '../domain/progression';
 import { formatPitch } from '../domain/notes';
-import { getKeyData } from '../domain/keys';
 import { FunctionIcon } from './FunctionIcon';
 import type { ChordAnalysis, KeyCandidate, KeyId, Notation } from '../types';
 
@@ -20,17 +17,16 @@ interface AnalysisPanelProps {
   notation: Notation;
 }
 
-// Function badge config — color only; FunctionIcon provides the shape
 const FUNCTION_STYLES: Record<string, { color: string }> = {
-  T:  { color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
-  S:  { color: 'bg-amber-100 text-amber-700 border-amber-300' },
-  D:  { color: 'bg-rose-100 text-rose-700 border-rose-300' },
-  SD: { color: 'bg-orange-100 text-orange-700 border-orange-300' },
+  T: { color: 'border-emerald-300/40 bg-emerald-300/10 text-emerald-200' },
+  S: { color: 'border-amber-300/40 bg-amber-300/10 text-amber-200' },
+  D: { color: 'border-rose-300/40 bg-rose-300/10 text-rose-200' },
+  SD: { color: 'border-orange-300/40 bg-orange-300/10 text-orange-200' },
 };
 
 const STATUS_LABEL: Record<string, { text: string; color: string }> = {
-  diatonic:     { text: 'diatónico',     color: 'bg-emerald-50 text-emerald-600 border-emerald-200' },
-  'non-diatonic': { text: 'no diatónico', color: 'bg-amber-50 text-amber-600 border-amber-200' },
+  diatonic: { text: 'diatónico', color: 'border-emerald-300/40 bg-emerald-300/10 text-emerald-200' },
+  'non-diatonic': { text: 'no diatónico', color: 'border-amber-300/40 bg-amber-300/10 text-amber-200' },
 };
 
 function keyLabel(keyId: KeyId, notation: Notation): string {
@@ -44,66 +40,62 @@ function keyLabel(keyId: KeyId, notation: Notation): string {
 function CandidateCard({ candidate, notation, isTop }: { candidate: KeyCandidate; notation: Notation; isTop: boolean }) {
   const pct = Math.round(candidate.score * 100);
   return (
-    <div className={`flex flex-col gap-1 px-3 py-2 rounded-xl border text-xs ${isTop ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-gray-200'}`}>
-      <span className={`font-semibold ${isTop ? 'text-indigo-700' : 'text-gray-700'}`}>
+    <div className={`flex flex-col gap-1 rounded-xl border px-3 py-2 text-xs ${
+      isTop ? 'border-blue-300/40 bg-blue-300/10' : 'border-white/10 bg-slate-950/30'
+    }`}>
+      <span className={isTop ? 'font-black text-blue-100' : 'font-bold text-slate-300'}>
         {keyLabel(candidate.key, notation)}
       </span>
       <div className="flex items-center gap-1.5">
-        <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
           <div
-            className={`h-full rounded-full ${pct === 100 ? 'bg-emerald-400' : pct >= 50 ? 'bg-amber-400' : 'bg-gray-400'}`}
+            className={`h-full rounded-full ${pct === 100 ? 'bg-emerald-300' : pct >= 50 ? 'bg-amber-300' : 'bg-slate-500'}`}
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span className="text-gray-500 font-medium tabular-nums">{pct}%</span>
+        <span className="font-bold tabular-nums text-slate-400">{pct}%</span>
       </div>
-      <span className="text-gray-400">
+      <span className="text-slate-500">
         {candidate.matched}/{candidate.total} acordes
       </span>
     </div>
   );
 }
 
-function ChordRow({ analysis, notation }: { analysis: ChordAnalysis; notation: Notation }) {
+function ChordRow({ analysis }: { analysis: ChordAnalysis }) {
   const fn = analysis.function;
   const fnStyle = fn ? FUNCTION_STYLES[fn] : null;
   const statusStyle = STATUS_LABEL[analysis.status] ?? STATUS_LABEL['non-diatonic'];
 
   return (
-    <div className="flex items-start gap-2 py-2 border-b border-gray-100 last:border-0">
-      {/* Chord symbol */}
-      <span className="w-16 text-sm font-bold text-gray-800 pt-0.5 shrink-0">
+    <div className="flex flex-wrap items-start gap-2 border-b border-white/10 py-2 last:border-0">
+      <span className="w-16 shrink-0 pt-0.5 text-sm font-black text-slate-100">
         {analysis.chord}
       </span>
 
-      {/* Roman numeral */}
-      {analysis.roman && (
-        <span className="w-10 text-sm font-semibold text-indigo-600 pt-0.5 shrink-0">
+      {analysis.roman ? (
+        <span className="w-10 shrink-0 pt-0.5 text-sm font-black text-blue-200">
           {analysis.roman}
         </span>
-      )}
-      {!analysis.roman && (
-        <span className="w-10 text-xs text-gray-400 pt-0.5 shrink-0">—</span>
+      ) : (
+        <span className="w-10 shrink-0 pt-0.5 text-xs font-bold text-slate-500">—</span>
       )}
 
-      {/* Status badge */}
-      <span className={`text-xs px-1.5 py-0.5 rounded-full border font-medium shrink-0 ${statusStyle.color} ${statusStyle.text ? '' : ''}`}>
+      <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-bold ${statusStyle.color}`}>
         {statusStyle.text}
       </span>
 
-      {/* Tonal function */}
       {fnStyle && fn && (
         <span
-          className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border font-semibold shrink-0 ${fnStyle.color}`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-bold ${fnStyle.color}`}
           title={fn === 'T' ? 'Tónica' : fn === 'S' ? 'Subdominante' : fn === 'SD' ? 'Subdominante' : 'Dominante'}
         >
           <FunctionIcon function={fn} size="sm" />
         </span>
       )}
 
-      {/* Non-diatonic explanation */}
       {analysis.label && (
-        <span className="text-xs text-gray-500 italic leading-tight">
+        <span className="min-w-40 flex-1 text-xs italic leading-tight text-slate-400">
           {analysis.label}
         </span>
       )}
@@ -119,40 +111,39 @@ export function AnalysisPanel({ progression, activeKey, notation }: AnalysisPane
 
   if (progression.length === 0) {
     return (
-      <div className="panel">
-        <h2 className="text-base font-semibold text-gray-800 mb-3">
-          Análisis
-        </h2>
-        <p className="text-sm text-gray-400 text-center py-4">
-          Añade acordes para ver el análisis
+      <section className="rounded-2xl border border-white/10 bg-slate-950/30 p-4" aria-label="Análisis">
+        <h3 className="text-base font-black text-slate-100">Análisis</h3>
+        <p className="py-6 text-center text-sm font-semibold text-slate-500">
+          Añadí acordes para ver el análisis.
         </p>
-      </div>
+      </section>
     );
   }
 
   const topCandidate = candidates[0];
 
   return (
-    <div className="panel space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-gray-800">
-          Análisis
-        </h2>
+    <section className="space-y-4 rounded-2xl border border-white/10 bg-slate-950/30 p-4" aria-label="Análisis">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-black text-slate-100">Análisis</h3>
+          <p className="mt-1 text-xs font-semibold text-slate-500">
+            Comparado contra la tonalidad activa.
+          </p>
+        </div>
         {topCandidate && (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 font-medium">
+          <span className="shrink-0 rounded-full border border-blue-300/40 bg-blue-300/10 px-2 py-1 text-xs font-black text-blue-100">
             {keyLabel(topCandidate.key, notation)}
           </span>
         )}
       </div>
 
-      {/* Key candidates */}
       {candidates.length > 0 && (
         <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wide mb-2 font-medium">
+          <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-slate-500">
             Tonalidades candidatas
           </p>
-          <div className="flex flex-col gap-1.5">
+          <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
             {candidates.map((c) => (
               <CandidateCard key={c.key} candidate={c} notation={notation} isTop={c === topCandidate} />
             ))}
@@ -160,31 +151,29 @@ export function AnalysisPanel({ progression, activeKey, notation }: AnalysisPane
         </div>
       )}
 
-      {/* Per-chord breakdown */}
       <div>
-        <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 font-medium">
+        <p className="mb-1 text-xs font-black uppercase tracking-[0.2em] text-slate-500">
           Desglose por acorde
         </p>
-        <div className="divide-y divide-gray-100">
-          {analyses.map((a) => (
-            <ChordRow key={a.chord + a.chord} analysis={a} notation={notation} />
+        <div>
+          {analyses.map((a, index) => (
+            <ChordRow key={`${a.chord}-${index}`} analysis={a} />
           ))}
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-gray-100">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 pt-3">
         {([
           { fn: 'T' as const, label: 'Tónica' },
           { fn: 'SD' as const, label: 'Subdominante' },
           { fn: 'D' as const, label: 'Dominante' },
         ]).map(({ fn, label }) => (
-          <span key={fn} className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+          <span key={fn} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400">
             <FunctionIcon function={fn} size="sm" />
             {label}
           </span>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

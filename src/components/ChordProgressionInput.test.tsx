@@ -1,14 +1,8 @@
 /**
  * ChordProgressionInput component tests.
- *
- * Verifies:
- * - Valid chord is added to the progression list
- * - Invalid chord shows an error and is NOT added
- * - Clear button resets the progression
- * - Empty input is handled gracefully
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChordProgressionInput } from './ChordProgressionInput';
@@ -36,6 +30,12 @@ describe('ChordProgressionInput', () => {
     expect(screen.getByPlaceholderText(/ej: am, d7/i)).toBeInTheDocument();
   });
 
+  it('explains the progression entry purpose', () => {
+    render(<ChordProgressionInput {...defaultProps} />);
+    expect(screen.getByText('Progresión')).toBeInTheDocument();
+    expect(screen.getByText('Cargá acordes uno por uno.')).toBeInTheDocument();
+  });
+
   it('calls onAddChord with the entered chord when valid', async () => {
     const user = userEvent.setup();
     const onAddChord = vi.fn();
@@ -60,12 +60,10 @@ describe('ChordProgressionInput', () => {
     expect(input).toHaveValue('');
   });
 
-  it('shows an error and does NOT add chord for an invalid symbol', async () => {
+  it('shows an error and does not add chord for an invalid symbol', async () => {
     const user = userEvent.setup();
     const onAddChord = vi.fn();
-    render(
-      <ChordProgressionInput {...defaultProps} onAddChord={onAddChord} />,
-    );
+    render(<ChordProgressionInput {...defaultProps} onAddChord={onAddChord} />);
 
     const input = screen.getByRole('textbox');
     await user.type(input, 'XYZ');
@@ -73,25 +71,22 @@ describe('ChordProgressionInput', () => {
 
     expect(onAddChord).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(input).toHaveValue('XYZ'); // input is NOT cleared on error
+    expect(input).toHaveValue('XYZ');
   });
 
-  it('displays an error for G7 (valid but not standard triad)', async () => {
+  it('adds G7 as a valid chord symbol', async () => {
     const user = userEvent.setup();
     const onAddChord = vi.fn();
-    render(
-      <ChordProgressionInput {...defaultProps} onAddChord={onAddChord} />,
-    );
+    render(<ChordProgressionInput {...defaultProps} onAddChord={onAddChord} />);
 
     const input = screen.getByRole('textbox');
     await user.type(input, 'G7');
     await user.keyboard('{Enter}');
 
-    // G7 is a valid chord (dominant 7th), so it should be added
     expect(onAddChord).toHaveBeenCalledWith('G7');
   });
 
-  it('does NOT call onAddChord for empty input submission', async () => {
+  it('does not call onAddChord for empty input submission', async () => {
     const user = userEvent.setup();
     const onAddChord = vi.fn();
     render(<ChordProgressionInput {...defaultProps} onAddChord={onAddChord} />);
@@ -109,7 +104,6 @@ describe('ChordProgressionInput', () => {
     );
     expect(screen.getByRole('button', { name: /limpiar/i })).toBeInTheDocument();
 
-    // No clear button when progression is empty
     rerender(<ChordProgressionInput {...defaultProps} progression={[]} />);
     expect(screen.queryByRole('button', { name: /limpiar/i })).not.toBeInTheDocument();
   });
@@ -150,11 +144,9 @@ describe('ChordProgressionInput', () => {
       />,
     );
 
-    // Find all remove buttons — each has aria-label "Eliminar X"
     const removeButtons = screen.getAllByRole('button', { name: /eliminar/i });
     expect(removeButtons).toHaveLength(2);
 
-    // Click the first one (index 0)
     await user.click(removeButtons[0]);
     expect(onRemoveChord).toHaveBeenCalledWith(0);
   });
@@ -166,12 +158,10 @@ describe('ChordProgressionInput', () => {
 
     const input = screen.getByRole('textbox');
 
-    // Submit invalid chord
     await user.type(input, 'BAD');
     await user.keyboard('{Enter}');
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    // Start typing a new chord — error should disappear
     await user.type(input, 'A');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });

@@ -106,12 +106,12 @@ export function CircleOfFifths({
   );
 
   return (
-    <div className="circle-panel aspect-square" aria-label="Circulo de quintas interactivo">
+    <div className="circle-panel aspect-square" aria-label="C?rculo de quintas interactivo">
       <svg
         viewBox={`0 0 ${VB} ${VB}`}
         className="w-full h-full"
         role="listbox"
-        aria-label="Circulo de quintas - seleccione una tonalidad"
+        aria-label="C?rculo de quintas - seleccione una tonalidad"
       >
         <defs>
           <radialGradient id="centerGlow" cx="50%" cy="50%" r="55%">

@@ -1,8 +1,7 @@
 /**
- * ControlsPanel - right-side visualization controls.
+ * ControlsPanel - working visualization controls only.
  *
- * This panel mirrors the platform direction: notation controls first, then
- * progressive overlays, with advanced harmonic tools presented as cards.
+ * Future modules stay out of this panel until they are real interactions.
  */
 
 import type { Notation } from '../types';
@@ -25,91 +24,51 @@ export function ControlsPanel({
   onToggleDiatonicOverlay,
 }: ControlsPanelProps) {
   return (
-    <div className="space-y-7">
-      <section className="space-y-4" aria-label="Nomenclatura">
-        <SectionTitle icon="≡" label="Notation" />
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="text-base font-black text-slate-200">Nombre de notas</p>
-          <p className="mt-1 text-sm text-slate-400">
-            Elige si pensas en Do/Re/Mi o C/D/E.
-          </p>
+    <section className="space-y-5" aria-label="Controles de visualización">
+      <div>
+        <p className="text-xs font-black uppercase tracking-[0.24em] text-blue-200">
+          Controles
+        </p>
+        <p className="mt-1 text-sm font-semibold text-slate-400">
+          Ajustá solo las capas que hoy cambian la lectura del círculo.
+        </p>
+      </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <SegmentedButton
-              label="Espanol"
-              active={notation === 'spanish'}
-              onClick={() => onNotationChange('spanish')}
-            />
-            <SegmentedButton
-              label="Americana"
-              active={notation === 'american'}
-              onClick={() => onNotationChange('american')}
-            />
-          </div>
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <p className="text-base font-black text-slate-200">Nombre de notas</p>
+        <p className="mt-1 text-sm text-slate-400">
+          Elegí si pensás en Do/Re/Mi o C/D/E.
+        </p>
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <SegmentedButton
+            label="Español"
+            active={notation === 'spanish'}
+            onClick={() => onNotationChange('spanish')}
+          />
+          <SegmentedButton
+            label="Americana"
+            active={notation === 'american'}
+            onClick={() => onNotationChange('american')}
+          />
         </div>
-      </section>
+      </div>
 
-      <section className="space-y-4" aria-label="Capas visuales">
-        <SectionTitle icon="◉" label="Overlays" accent />
-        <div className="space-y-3">
+      <div className="space-y-3" aria-label="Capas visuales">
         <LayerToggle
-          label="Enarmonia"
+          label="Enarmonía"
           description="Muestra equivalencias como F# / Gb."
           active={showEnharmonics}
           onClick={onToggleEnharmonics}
         />
         <LayerToggle
           label="Trama tonal"
-          description="Resalta los acordes diatonicos de la tonalidad."
+          description="Resalta los acordes diatónicos de la tonalidad."
           active={showDiatonicOverlay}
           onClick={onToggleDiatonicOverlay}
         />
-        <LayerToggle
-          label="Armadura"
-          description="Disponible siempre como contexto de tonalidad."
-          active={true}
-          disabled
-          title="La armadura se muestra siempre en esta version."
-        />
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-amber-400/70 bg-amber-400/5 p-4 shadow-[0_0_0_1px_rgba(251,191,36,0.08)]">
-        <p className="text-sm font-black uppercase tracking-[0.2em] text-amber-300">
-          Tonal Mesh
-        </p>
-        <p className="mt-3 text-sm font-semibold leading-6 text-slate-300">
-          Capa avanzada para visualizar relaciones geometricas entre acordes
-          de la tonalidad seleccionada.
-        </p>
-        <button
-          type="button"
-          disabled
-          className="mt-5 w-full cursor-not-allowed rounded-xl bg-slate-700/70 px-4 py-3 text-sm font-black text-slate-300"
-        >
-          Activate Mesh
-        </button>
-      </section>
       </div>
-  );
-}
-
-interface SectionTitleProps {
-  icon: string;
-  label: string;
-  accent?: boolean;
-}
-
-function SectionTitle({ icon, label, accent = false }: SectionTitleProps) {
-  return (
-    <p
-      className={`flex items-center gap-3 text-xs font-black uppercase tracking-[0.22em] ${
-        accent ? 'text-amber-300' : 'text-blue-200'
-      }`}
-    >
-      <span>{icon}</span>
-      <span>{label}</span>
-    </p>
+    </section>
   );
 }
 
@@ -122,6 +81,7 @@ interface SegmentedButtonProps {
 function SegmentedButton({ label, active, onClick }: SegmentedButtonProps) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`rounded-xl px-3 py-3 text-xs font-black uppercase tracking-[0.16em] transition-colors ${
         active
@@ -138,9 +98,7 @@ interface LayerToggleProps {
   label: string;
   description: string;
   active: boolean;
-  onClick?: () => void;
-  disabled?: boolean;
-  title?: string;
+  onClick: () => void;
 }
 
 function LayerToggle({
@@ -148,18 +106,12 @@ function LayerToggle({
   description,
   active,
   onClick,
-  disabled = false,
-  title,
 }: LayerToggleProps) {
   return (
     <button
       type="button"
-      onClick={disabled ? undefined : onClick}
-      disabled={disabled}
-      title={title}
-      className={`flex w-full items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-left transition ${
-        disabled ? 'cursor-not-allowed opacity-60' : 'hover:-translate-y-0.5 hover:bg-white/[0.06]'
-      }`}
+      onClick={onClick}
+      className="flex w-full items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-left transition hover:-translate-y-0.5 hover:bg-white/[0.06]"
       aria-pressed={active}
     >
       <span>
