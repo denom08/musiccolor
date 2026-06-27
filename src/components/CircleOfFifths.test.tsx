@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CircleOfFifths component tests.
  *
  * Verifies:
@@ -55,7 +55,7 @@ describe('CircleOfFifths', () => {
     const overlayLabel = container.querySelector('[aria-label="Diatonic overlay"]');
     expect(overlayLabel).toBeInTheDocument();
     const texts = Array.from(overlayLabel!.querySelectorAll('text')).map(t => t.textContent ?? '');
-    // C major overlay shows I ii iii IV V vi viiÂ°
+    // C major overlay shows I ii iii IV V vi vii°
     expect(texts).toContain('I');
     expect(texts).toContain('V');
   });
@@ -143,6 +143,20 @@ describe('CircleOfFifths', () => {
     expect(texts).not.toContain('Bm');
   });
 
+  it('shows the Spanish major leading-tone as a diminished fifth in the trama', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        notation="spanish"
+        selectedKey="C:major"
+        showDiatonicOverlay={true}
+      />,
+    );
+    const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(texts).toContain('Si 5 dim');
+    expect(texts).not.toContain('Sidim');
+  });
+
   it('renames the D major leading-tone chord to C#dim', () => {
     const { container } = render(
       <CircleOfFifths
@@ -183,7 +197,7 @@ describe('CircleOfFifths', () => {
       />,
     );
     const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
-    expect(texts).toContain('Dodim');
+    expect(texts).toContain('Do 5 dim');
     expect(texts).not.toContain('B#dim');
   });
 
@@ -197,7 +211,7 @@ describe('CircleOfFifths', () => {
       />,
     );
     const texts = Array.from(container.querySelectorAll('text')).map(t => t.textContent ?? '');
-    expect(texts).toContain('Dodim');
+    expect(texts).toContain('Do 5 dim');
     expect(texts).toContain('Do#');
   });
 
@@ -208,6 +222,97 @@ describe('CircleOfFifths', () => {
     const overlay = container.querySelector('[aria-label="Diatonic overlay"]');
     expect(overlay).toBeInTheDocument();
     expect(overlay!.querySelectorAll('path')).toHaveLength(7);
-    expect(overlay!.querySelectorAll('text')).toHaveLength(7);
+    expect(overlay!.querySelectorAll('text')).toHaveLength(14);
+  });
+
+  it('stacks each tonal chord name above its degree inside the same sector', () => {
+    const { container } = render(
+      <CircleOfFifths
+        {...defaultProps}
+        selectedKey="F#:minor"
+        showDiatonicOverlay={true}
+      />,
+    );
+
+    const overlay = container.querySelector('[aria-label="Diatonic overlay"]');
+    const groups = Array.from(overlay!.querySelectorAll('g'));
+    expect(groups).toHaveLength(7);
+
+    for (const group of groups) {
+      const [chordLabel, degreeLabel] = Array.from(group.querySelectorAll('text'));
+      expect(chordLabel).toBeInTheDocument();
+      expect(degreeLabel).toBeInTheDocument();
+      expect(chordLabel.getAttribute('x')).toBe(degreeLabel.getAttribute('x'));
+      expect(Number(chordLabel.getAttribute('y'))).toBeLessThan(Number(degreeLabel.getAttribute('y')));
+    }
+
+    const overlayTexts = Array.from(overlay!.querySelectorAll('text')).map(t => t.textContent ?? '');
+    expect(overlayTexts).toContain('Sol# 5 dim');
+    expect(overlayTexts.some(text => text.startsWith('ii'))).toBe(true);
+  });
+
+  it('keeps tonal degree labels from overlapping lateral chord names across the circle', () => {
+    const selectedKeys = [
+      'C:major', 'G:major', 'D:major', 'A:major', 'E:major', 'B:major',
+      'F#:major', 'C#:major', 'G#:major', 'D#:major', 'A#:major', 'F:major',
+      'A:minor', 'E:minor', 'B:minor', 'F#:minor', 'C#:minor', 'G#:minor',
+      'D#:minor', 'A#:minor', 'E#:minor', 'B#:minor', 'F##:minor', 'D:minor',
+    ] as const;
+
+    for (const selectedKey of selectedKeys) {
+      const { container, unmount } = render(
+        <CircleOfFifths
+          {...defaultProps}
+          selectedKey={selectedKey}
+          showDiatonicOverlay={true}
+        />,
+      );
+
+      const chordBoxes = getSvgTextBoxes(container, 'option');
+      const degreeBoxes = getSvgTextBoxes(container, 'Diatonic overlay');
+      const overlaps = degreeBoxes.flatMap(degree =>
+        chordBoxes
+          .filter(chord => boxesOverlap(degree, chord))
+          .map(chord => `${degree.text}/${chord.text}`),
+      );
+
+      expect(overlaps, `${selectedKey} overlaps: ${overlaps.join(', ')}`).toEqual([]);
+      unmount();
+    }
   });
 });
+
+interface SvgTextBox {
+  text: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function getSvgTextBoxes(container: HTMLElement, groupLabel: string): SvgTextBox[] {
+  return Array.from(container.querySelectorAll('text'))
+    .filter(text => (
+      text.closest('g[aria-label]')?.getAttribute('aria-label') === groupLabel ||
+      text.closest('g[role]')?.getAttribute('role') === groupLabel
+    ))
+    .map(text => {
+      const fontSize = Number(text.getAttribute('font-size') ?? '2.8');
+      const x = Number(text.getAttribute('x'));
+      const y = Number(text.getAttribute('y'));
+      const width = (text.textContent ?? '').length * fontSize * 0.62;
+      const height = fontSize;
+
+      return {
+        text: text.textContent ?? '',
+        left: x - width / 2,
+        right: x + width / 2,
+        top: y - height / 2,
+        bottom: y + height / 2,
+      };
+    });
+}
+
+function boxesOverlap(a: SvgTextBox, b: SvgTextBox): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}

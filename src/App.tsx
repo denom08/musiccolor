@@ -177,6 +177,10 @@ function formatChord(chord: string, notation: Notation): string {
   const match = chord.match(/^([A-G][#b]?)(.*)$/);
   if (!match) return chord;
   const [, root, suffix] = match;
+  if (notation === 'spanish' && suffix === 'dim') {
+    return `${formatPitch(root, notation)} 5 dim`;
+  }
+
   return `${formatPitch(root, notation)}${suffix}`;
 }
 

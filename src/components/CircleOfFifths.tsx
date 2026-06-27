@@ -8,6 +8,7 @@
 
 import { useCallback } from 'react';
 import { getCircleKeys, toSpanishNote, accidentalLabel, diatonicOverlay } from '../domain/circle';
+import type { DiatonicOverlayItem } from '../domain/circle';
 import type { KeyId, Notation } from '../types';
 
 // ── SVG geometry constants ───────────────────────────────────────────────────
@@ -16,10 +17,11 @@ const CX = 50;          // center x
 const CY = 50;          // center y
 const R_OUTER  = 42;     // visible outer boundary for major key segments
 const R_MAJOR  = 35;     // middle ring - major key labels
-const R_MINOR  = 25;     // inner ring - minor key labels
+const R_MINOR  = 21.75;  // inner ring - minor key labels
+const R_MINOR_INNER = 15.5;
+const R_MAJOR_INNER = 28;
+const R_CENTER = 13.8;
 const R_ACCIDENTAL = 46.5; // separate outer guide radius for accidentals
-const R_MAJOR_DEGREE_LABEL = 31;
-const R_MINOR_DEGREE_LABEL = 21.5;
 const HIT_RADIUS = 49;  // click/tap target extends to edge
 
 const ACCIDENTAL_RING_FILL = '#f2f2f1';
@@ -159,10 +161,16 @@ export function CircleOfFifths({
           const majorLabel = notation === 'spanish' ? toSpanishNote(major) : major;
           const minorRoot = minor.replace(':minor', '');
           const minorRootLabel = notation === 'spanish' ? toSpanishNote(minorRoot) : minorRoot;
+          const hasMajorOverlay = overlayItems.some(
+            item => item.segmentDegree === idx && item.ring === 'major',
+          );
+          const hasMinorOverlay = overlayItems.some(
+            item => item.segmentDegree === idx && item.ring === 'minor',
+          );
           const isDiminishedInSelectedKey = overlayItems.some(
             item => item.segmentDegree === idx && item.ring === 'minor' && item.label.includes('\u00b0'),
           );
-          const diminishedLabel = `${minorRootLabel}dim`;
+          const diminishedLabel = formatDiminishedFifthLabel(minorRoot, notation);
           const minorLabel = isDiminishedInSelectedKey
             ? ''
             : `${minorRootLabel}m`;
@@ -177,12 +185,12 @@ export function CircleOfFifths({
               {/* Major segment path */}
               <SegmentPath
                 idx={idx}
-                innerR={R_MAJOR - 7}
+                innerR={R_MAJOR_INNER}
                 outerR={R_OUTER}
                 color={MAJOR_RING_FILL}
                 selected={isMajorSelected}
                 onClick={() => handleClick(majorKeyId)}
-                label={majorLabel}
+                label={hasMajorOverlay ? '' : majorLabel}
                 labelX={mx}
                 labelY={my}
                 labelSize={notation === 'spanish' && major.length > 1 ? 2.8 : 3.2}
@@ -190,12 +198,12 @@ export function CircleOfFifths({
               {/* Minor segment path (inset wedge) */}
               <MinorSegmentPath
                 idx={idx}
-                innerR={R_MINOR - 5}
-                outerR={R_MAJOR - 7}
+                innerR={R_MINOR_INNER}
+                outerR={R_MAJOR_INNER}
                 color={MINOR_RING_FILL}
                 selected={isMinorSelected}
                 onClick={() => handleClick(minorKeyId)}
-                label={minorLabel}
+                label={hasMinorOverlay ? '' : minorLabel}
                 ariaLabel={minorAriaLabel}
                 labelX={nx}
                 labelY={ny}
@@ -243,11 +251,19 @@ export function CircleOfFifths({
           return (
             <g aria-label="Diatonic overlay">
               {overlayItems.map(item => {
-                const innerR = item.ring === 'major' ? R_MAJOR - 7 : R_MINOR - 5;
-                const outerR = item.ring === 'major' ? R_OUTER : R_MAJOR - 7;
-                const labelR = item.ring === 'major' ? R_MAJOR_DEGREE_LABEL : R_MINOR_DEGREE_LABEL;
+                const innerR = item.ring === 'major' ? R_MAJOR_INNER : R_MINOR_INNER;
+                const outerR = item.ring === 'major' ? R_OUTER : R_MAJOR_INNER;
+                const labelR = item.ring === 'major' ? R_MAJOR : R_MINOR;
                 const midAngle = deg(item.segmentDegree, SEG_DEG / 2);
                 const [lx, ly] = pt(midAngle, labelR);
+                const chordLabel = formatOverlayChordLabel(
+                  circleKeys[item.segmentDegree],
+                  item,
+                  notation,
+                );
+                const chordFontSize = overlayChordFontSize(chordLabel, item.ring);
+                const degreeFontSize = item.label.length > 3 ? '1.8' : '2';
+                const lineGap = item.ring === 'major' ? 2.45 : 2.25;
 
                 return (
                   <g key={`overlay-${item.label}-${item.segmentDegree}-${item.ring}`}>
@@ -262,11 +278,26 @@ export function CircleOfFifths({
                     />
                     <text
                       x={lx}
-                      y={ly}
+                      y={ly - lineGap / 2}
                       textAnchor="middle"
                       dominantBaseline="middle"
-                      fontSize={item.label.length > 3 ? '2.4' : '2.8'}
-                      fontWeight="bold"
+                      fontSize={chordFontSize}
+                      fontWeight="900"
+                      fill="#111827"
+                      stroke="#ffffff"
+                      strokeWidth="0.22"
+                      paintOrder="stroke"
+                      style={{ pointerEvents: 'none', userSelect: 'none' }}
+                    >
+                      {chordLabel}
+                    </text>
+                    <text
+                      x={lx}
+                      y={ly + lineGap / 2}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fontSize={degreeFontSize}
+                      fontWeight="800"
                       fill={overlayTextColor(item.label)}
                       fillOpacity="1"
                       style={{ pointerEvents: 'none', userSelect: 'none' }}
@@ -281,44 +312,12 @@ export function CircleOfFifths({
         })()}
 
 
-        {/* Diminished chord names must sit above the tonal overlay. */}
-        {showDiatonicOverlay && (
-          <g aria-label="Diminished chord labels">
-            {overlayItems
-              .filter(item => item.ring === 'minor' && item.label.includes('\u00b0'))
-              .map(item => {
-                const minorRoot = circleKeys[item.segmentDegree].minor.replace(':minor', '');
-                const chordLabel = `${notation === 'spanish' ? toSpanishNote(minorRoot) : minorRoot}dim`;
-                const [x, y] = pt(deg(item.segmentDegree, SEG_DEG / 2), R_MINOR);
-
-                return (
-                  <text
-                    key={`dim-label-${item.segmentDegree}-${item.label}`}
-                    x={x}
-                    y={y}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize={chordLabel.length > 4 ? '2.15' : '2.35'}
-                    fontWeight="900"
-                    fill="#111827"
-                    stroke="#ffffff"
-                    strokeWidth="0.45"
-                    paintOrder="stroke"
-                    style={{ pointerEvents: 'none', userSelect: 'none' }}
-                  >
-                    {chordLabel}
-                  </text>
-                );
-              })}
-          </g>
-        )}
-
         {/* ── Center decoration ──────────────────────────────────── */}
-        <circle cx={CX} cy={CY} r={R_MINOR - 6} fill="url(#centerGlow)" filter="url(#softShadow)" />
+        <circle cx={CX} cy={CY} r={R_CENTER} fill="url(#centerGlow)" filter="url(#softShadow)" />
         <circle
           cx={CX}
           cy={CY}
-          r={R_MINOR - 6}
+          r={R_CENTER}
           fill="none"
           stroke="#e5e7eb"
           strokeWidth="0.3"
@@ -377,18 +376,20 @@ function SegmentPath({
         opacity={selected ? 1 : 0.96}
       />
       {/* Key label */}
-      <text
-        x={labelX}
-        y={labelY}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fontSize={labelSize}
-        fontWeight="800"
-        fill={selected ? '#111827' : '#1f2937'}
-        style={{ pointerEvents: 'none', userSelect: 'none' }}
-      >
-        {label}
-      </text>
+      {label && (
+        <text
+          x={labelX}
+          y={labelY}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize={labelSize}
+          fontWeight="800"
+          fill={selected ? '#111827' : '#1f2937'}
+          style={{ pointerEvents: 'none', userSelect: 'none' }}
+        >
+          {label}
+        </text>
+      )}
     </g>
   );
 }
@@ -508,15 +509,48 @@ function overlayTextColor(label: string): string {
   return '#1d4ed8';
 }
 
+function formatDiminishedFifthLabel(root: string, notation: Notation): string {
+  if (notation === 'spanish') {
+    return `${toSpanishNote(root)} 5 dim`;
+  }
+
+  return `${root}dim`;
+}
+
+
+function formatOverlayChordLabel(
+  segment: { major: string; minor: string },
+  item: DiatonicOverlayItem,
+  notation: Notation,
+): string {
+  if (item.ring === 'major') {
+    return notation === 'spanish' ? toSpanishNote(segment.major) : segment.major;
+  }
+
+  const minorRoot = segment.minor.replace(':minor', '');
+  if (item.label.includes('\u00b0')) {
+    return formatDiminishedFifthLabel(minorRoot, notation);
+  }
+
+  const rootLabel = notation === 'spanish' ? toSpanishNote(minorRoot) : minorRoot;
+  return `${rootLabel}m`;
+}
+
+function overlayChordFontSize(label: string, ring: DiatonicOverlayItem['ring']): string {
+  if (label.length > 7) return ring === 'major' ? '2.05' : '1.85';
+  if (label.length > 4) return ring === 'major' ? '2.45' : '2.05';
+  return ring === 'major' ? '2.8' : '2.35';
+}
+
 function MusicColorCenterMark() {
   return (
     <g>
       <text
         x={CX}
-        y={CY + 1.5}
+        y={CY + 1}
         textAnchor="middle"
         dominantBaseline="middle"
-        fontSize="6"
+        fontSize="5"
         fontWeight="900"
         fill="#f59e0b"
         style={{ pointerEvents: 'none', userSelect: 'none' }}

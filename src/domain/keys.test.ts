@@ -35,6 +35,20 @@ describe('keys', () => {
       expect(vi?.chord).toBe('Am');
     });
 
+    it('vii° is Bdim with a diminished fifth', () => {
+      const leadingTone = keyData.diatonicChords[6];
+      expect(leadingTone.numeral).toBe('vii°');
+      expect(leadingTone.chord).toBe('Bdim');
+    });
+
+    it('keeps the 7th degree diminished in every major key', () => {
+      for (const keyId of allMajorKeys()) {
+        const leadingTone = getKeyData(keyId).diatonicChords[6];
+        expect(leadingTone.numeral).toBe('vii°');
+        expect(leadingTone.chord).toMatch(/dim$/);
+      }
+    });
+
     it('I has T (tonic) function', () => {
       const i = keyData.diatonicChords[0];
       expect(i.function).toBe('T');
@@ -66,6 +80,10 @@ describe('keys', () => {
 
     it('Am is vi in C major', () => {
       expect(getRomanNumeral('Am', 'C:major')).toBe('vi');
+    });
+
+    it('Bdim is vii° in C major', () => {
+      expect(getRomanNumeral('Bdim', 'C:major')).toBe('vii°');
     });
 
     it('returns null for non-diatonic chord', () => {

@@ -8,8 +8,9 @@
 import { Key, Chord } from 'tonal';
 import type { ChordAnalysis, DiatonicChord, KeyId, Mode, TonalFunction } from '../types';
 
-// Major key roman numerals (minor chords: iii, iv, vi, vii are lowercase)
-const MAJOR_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'vi', 'vii'] as const;
+// Major key roman numerals: I ii iii IV V vi vii°.
+// The 7th degree is a diminished triad because its fifth is diminished.
+const MAJOR_NUMERALS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'] as const;
 const MAJOR_FUNCTIONS: TonalFunction[] = ['T', 'SD', 'T', 'T', 'D', 'T', 'D'];
 
 // Minor key roman numerals and functions (natural minor: i, ii, bIII, iv, v, bVI, bVII)
